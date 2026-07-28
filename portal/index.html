@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jackfield — jack in once. reach every tool.</title>
+<meta name="description" content="jackfield is the patchbay for AI agents: one HTTPS endpoint, 130+ tools behind it, REST or MCP in front, every call metered in credits and payable in USDC over x402.">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/assets/style.css">
+<script defer src="/assets/app.js"></script>
+</head>
+<body data-page="landing">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/" aria-label="jackfield home">
+      <svg class="mark" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="3.5"><circle cx="32" cy="20" r="6.5"/><circle cx="50" cy="20" r="6.5"/><circle cx="14" cy="44" r="6.5"/><circle cx="32" cy="44" r="6.5"/></g><path d="M14 20C14 38 50 26 50 44" stroke="#FF6A1A" stroke-width="4.5" stroke-linecap="round"/><circle cx="14" cy="20" r="7" fill="#FF6A1A"/><circle cx="14" cy="20" r="2.5" fill="#0B0E12"/><circle cx="50" cy="44" r="7" fill="#FF6A1A"/><circle cx="50" cy="44" r="2.5" fill="#0B0E12"/></svg>
+      <span class="wordmark">jackfield</span>
+    </a>
+    <nav class="primary-nav" aria-label="Primary">
+      <a href="/catalog/">catalog</a>
+      <a href="/console/">console</a>
+      <a href="/docs/">docs</a>
+      <a href="https://github.com/jackfield-dev/jackfield" rel="noopener">github</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <!-- ================= hero ================= -->
+  <section class="hero wrap" aria-labelledby="hero-title">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <span class="panel-label">patchbay for ai agents</span>
+        <h1 class="hero-title" id="hero-title">Jack in once.<br>Reach every tool.</h1>
+        <p class="hero-lead">One HTTPS endpoint routes <strong><span data-live="tools">132</span> tools</strong> to any agent — REST or MCP in front; web fetch, Solana RPC, market data, and utilities behind the panel. Every call logged, metered, and sandboxed.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="/console/">Patch in</a>
+          <a class="btn btn-ghost" href="/catalog/">Browse the field</a>
+        </div>
+        <p class="hero-status"><span class="led" id="health-led"></span><span id="hero-status-text">polling /v1/health …</span></p>
+      </div>
+
+      <div class="patchbay-wrap">
+        <svg class="patchbay" viewBox="0 0 560 320" role="img"
+             aria-label="A machined patchbay panel with 21 jacks. An orange cable patches the agent jack to the web_fetch jack and the settled LED lights green.">
+          <defs>
+            <linearGradient id="jfPanelGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#18202A"/>
+              <stop offset="1" stop-color="#10151C"/>
+            </linearGradient>
+          </defs>
+          <rect class="panel-face" x="6" y="6" width="548" height="308" rx="14"/>
+
+          <!-- corner screws -->
+          <g class="screws" stroke-width="2">
+            <g transform="translate(26 26)"><circle class="screw" r="6"/><line class="screw-slot" x1="-3" y1="-3" x2="3" y2="3"/></g>
+            <g transform="translate(534 26)"><circle class="screw" r="6"/><line class="screw-slot" x1="-3" y1="3" x2="3" y2="-3"/></g>
+            <g transform="translate(26 294)"><circle class="screw" r="6"/><line class="screw-slot" x1="-4" y1="0" x2="4" y2="0"/></g>
+            <g transform="translate(534 294)"><circle class="screw" r="6"/><line class="screw-slot" x1="0" y1="-4" x2="0" y2="4"/></g>
+          </g>
+
+          <!-- silkscreen -->
+          <text class="silk" x="280" y="41" text-anchor="middle">JACKFIELD · FIELD A · 21 JACKS</text>
+          <text class="hero-led-label" x="490" y="41" text-anchor="end">SETTLED</text>
+          <circle class="hero-led-halo" cx="504" cy="37" r="8"/>
+          <circle class="hero-led" cx="504" cy="37" r="3.5"/>
+
+          <!-- jack field: 7 × 3 -->
+          <g>
+            <circle class="jack-ring" cx="88"  cy="88" r="15" stroke-width="3"/><circle class="jack-hole" cx="88"  cy="88" r="6.5"/>
+            <circle class="jack-ring" cx="152" cy="88" r="15" stroke-width="3"/><circle class="jack-hole" cx="152" cy="88" r="6.5"/>
+            <circle class="jack-ring" cx="216" cy="88" r="15" stroke-width="3"/><circle class="jack-hole" cx="216" cy="88" r="6.5"/>
+            <circle class="jack-ring" cx="280" cy="88" r="15" stroke-width="3"/><circle class="jack-hole" cx="280" cy="88" r="6.5"/>
+            <circle class="jack-ring" cx="344" cy="88" r="15" stroke-width="3"/><circle class="jack-hole" cx="344" cy="88" r="6.5"/>
+            <circle class="jack-ring" cx="408" cy="88" r="15" stroke-width="3"/><circle class="jack-hole" cx="408" cy="88" r="6.5"/>
+            <circle class="jack-ring" cx="472" cy="88" r="15" stroke-width="3"/><circle class="jack-hole" cx="472" cy="88" r="6.5"/>
+
+            <circle class="jack-ring" cx="88"  cy="160" r="15" stroke-width="3"/><circle class="jack-hole" cx="88"  cy="160" r="6.5"/>
+            <circle class="jack-ring" cx="152" cy="160" r="15" stroke-width="3"/><circle class="jack-hole" cx="152" cy="160" r="6.5"/>
+            <circle class="jack-ring" cx="216" cy="160" r="15" stroke-width="3"/><circle class="jack-hole" cx="216" cy="160" r="6.5"/>
+            <circle class="jack-ring" cx="280" cy="160" r="15" stroke-width="3"/><circle class="jack-hole" cx="280" cy="160" r="6.5"/>
+            <circle class="jack-ring" cx="344" cy="160" r="15" stroke-width="3"/><circle class="jack-hole" cx="344" cy="160" r="6.5"/>
+            <circle class="jack-ring" cx="408" cy="160" r="15" stroke-width="3"/><circle class="jack-hole" cx="408" cy="160" r="6.5"/>
+            <circle class="jack-ring" cx="472" cy="160" r="15" stroke-width="3"/><circle class="jack-hole" cx="472" cy="160" r="6.5"/>
+
+            <circle class="jack-ring" cx="88"  cy="232" r="15" stroke-width="3"/><circle class="jack-hole" cx="88"  cy="232" r="6.5"/>
+            <circle class="jack-ring" cx="152" cy="232" r="15" stroke-width="3"/><circle class="jack-hole" cx="152" cy="232" r="6.5"/>
+            <circle class="jack-ring" cx="216" cy="232" r="15" stroke-width="3"/><circle class="jack-hole" cx="216" cy="232" r="6.5"/>
+            <circle class="jack-ring" cx="280" cy="232" r="15" stroke-width="3"/><circle class="jack-hole" cx="280" cy="232" r="6.5"/>
+            <circle class="jack-ring" cx="344" cy="232" r="15" stroke-width="3"/><circle class="jack-hole" cx="344" cy="232" r="6.5"/>
+            <circle class="jack-ring" cx="408" cy="232" r="15" stroke-width="3"/><circle class="jack-hole" cx="408" cy="232" r="6.5"/>
+            <circle class="jack-ring" cx="472" cy="232" r="15" stroke-width="3"/><circle class="jack-hole" cx="472" cy="232" r="6.5"/>
+          </g>
+
+          <!-- the patch -->
+          <path class="cable" d="M152 88 C152 230 408 110 408 232" pathLength="1"/>
+          <circle class="plug" cx="152" cy="88" r="16"/><circle class="plug-hole" cx="152" cy="88" r="5.5"/>
+          <circle class="plug" cx="408" cy="232" r="16"/><circle class="plug-hole" cx="408" cy="232" r="5.5"/>
+          <text class="jack-label" x="152" y="122" text-anchor="middle">agent</text>
+          <text class="jack-label" x="408" y="266" text-anchor="middle">web_fetch</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-value" id="stat-tools">132</div>
+        <span class="panel-label">tools on the field</span>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="stat-version">v0.1.0</div>
+        <span class="panel-label">gateway version</span>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="stat-uptime">—</div>
+        <span class="panel-label">uptime</span>
+      </div>
+      <div class="stat">
+        <div class="stat-value">$0.0001</div>
+        <span class="panel-label">per credit</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= quickstart ================= -->
+  <section class="section wrap" aria-labelledby="qs-title">
+    <div class="section-head">
+      <span class="panel-label">quickstart</span>
+      <h2 id="qs-title">Three ways in.</h2>
+      <p>Same pipeline behind all three. Pick the jack that fits your agent.</p>
+    </div>
+    <div class="lanes">
+      <div class="lane">
+        <figure class="codeblock">
+          <figcaption class="codeblock-head"><span>rest — curl</span></figcaption>
+          <pre><code>curl -s https://api.jackfield.dev/v1/tools/text_uppercase/invoke \
+  -H 'Authorization: Bearer jf_sk_your_key' \
+  -H 'Content-Type: application/json' \
+  -d '{"args":{"text":"hello"}}'
+
+<span class="code-comment"># → {"ok":true,"result":{"text":"HELLO"},
+#    "usage":{"credits":1,"latency_ms":2,…}}</span></code></pre>
+        </figure>
+        <p class="lane-note">One POST per call. The response carries <code>X-Credits-Charged</code> and <code>X-Request-Id</code>.</p>
+      </div>
+      <div class="lane">
+        <figure class="codeblock">
+          <figcaption class="codeblock-head"><span>mcp — config</span></figcaption>
+          <pre><code>{
+  "mcpServers": {
+    "jackfield": {
+      "type": "http",
+      "url": "https://api.jackfield.dev/mcp",
+      "headers": {
+        "Authorization": "Bearer jf_sk_your_key"
+      }
+    }
+  }
+}</code></pre>
+        </figure>
+        <p class="lane-note">Every tool lists with its JSON Schema and price. Works with any MCP client — <a href="/docs/mcp.html">guide</a>.</p>
+      </div>
+      <div class="lane">
+        <figure class="codeblock">
+          <figcaption class="codeblock-head"><span>x402 — no account</span></figcaption>
+          <pre><code><span class="code-comment"># call with no key: 402 + challenge body</span>
+curl -si https://api.jackfield.dev/v1/tools/web_fetch/invoke \
+  -H 'Content-Type: application/json' \
+  -d '{"args":{"url":"https://example.com"}}'
+
+<span class="code-comment"># pay the challenge, retry with proof</span>
+curl -s https://api.jackfield.dev/v1/tools/web_fetch/invoke \
+  -H "X-PAYMENT: $PAYMENT_B64" \
+  -H 'Content-Type: application/json' \
+  -d '{"args":{"url":"https://example.com"}}'</code></pre>
+        </figure>
+        <p class="lane-note">0.0005 USDC on Solana for this call. Settlement receipt in <code>X-PAYMENT-RESPONSE</code> — <a href="/docs/x402.html">guide</a>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= pipeline ================= -->
+  <section class="section wrap" aria-labelledby="pipe-title">
+    <div class="section-head">
+      <span class="panel-label">signal path</span>
+      <h2 id="pipe-title">The invoke pipeline.</h2>
+    </div>
+    <div class="pipeline">
+      <ol>
+        <li><span class="pipe-step">resolve</span><span class="pipe-arrow" aria-hidden="true">→</span></li>
+        <li><span class="pipe-step">authn</span><span class="pipe-arrow" aria-hidden="true">→</span></li>
+        <li><span class="pipe-step">rate&nbsp;limit</span><span class="pipe-arrow" aria-hidden="true">→</span></li>
+        <li><span class="pipe-step">validate&nbsp;args</span><span class="pipe-arrow" aria-hidden="true">→</span></li>
+        <li><span class="pipe-step hot">meter</span><span class="pipe-arrow" aria-hidden="true">→</span></li>
+        <li><span class="pipe-step">execute</span><span class="pipe-arrow" aria-hidden="true">→</span></li>
+        <li><span class="pipe-step settled">settle</span></li>
+      </ol>
+      <p class="pipeline-note">REST and MCP share it. Schema validation collects every error, not just the first. Reservations refund automatically when execution fails.</p>
+    </div>
+  </section>
+
+  <!-- ================= features ================= -->
+  <section class="section wrap" aria-labelledby="feat-title">
+    <div class="section-head">
+      <span class="panel-label">behind the panel</span>
+      <h2 id="feat-title">Every patch visible and metered.</h2>
+    </div>
+    <div class="features">
+      <article class="feature">
+        <span class="feature-index">01 / observability</span>
+        <h3>Every invocation recorded</h3>
+        <p>Each call writes an audit row: tool, status, credits, latency, request id. Prometheus text at <code>/metrics</code>. Per-key usage summaries and hourly timeseries over the API.</p>
+      </article>
+      <article class="feature">
+        <span class="feature-index">02 / isolation</span>
+        <h3>Sandboxed execution tiers</h3>
+        <p>Builtins are vetted pure Rust — 64&nbsp;KiB in, 256&nbsp;KiB out. HTTP tools egress only to their manifest's host: private ranges denied, 3 redirects max, every hop re-checked, 512&nbsp;KiB response cap.</p>
+      </article>
+      <article class="feature">
+        <span class="feature-index">03 / infrastructure</span>
+        <h3>One static Rust binary</h3>
+        <p>Portal and catalog embedded, SQLite in WAL mode, idle RSS under 30&nbsp;MB. Runs on a $5 VPS. <a href="/docs/self-hosting.html">Self-host it</a> with ten environment variables.</p>
+      </article>
+      <article class="feature">
+        <span class="feature-index">04 / payments</span>
+        <h3>Machine-native payments</h3>
+        <p>Prepaid credits, or HTTP 402 pay-per-call in USDC on Solana. An agent with no account pays the challenge header, retries, and gets its result.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ================= pricing ================= -->
+  <section class="section wrap" aria-labelledby="price-title">
+    <div class="section-head">
+      <span class="panel-label">pricing</span>
+      <h2 id="price-title">Exact numbers.</h2>
+    </div>
+    <div class="pricing-grid">
+      <div class="panel">
+        <div class="table-scroll">
+          <table class="data">
+            <thead>
+              <tr><th scope="col">executor tier</th><th scope="col" class="num">credits / call</th><th scope="col" class="num">usd / call</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>builtin</code> — pure-Rust utilities</td><td class="num mono">1</td><td class="num mono">$0.0001</td></tr>
+              <tr><td><code>solana_rpc</code> — chain reads</td><td class="num mono">3</td><td class="num mono">$0.0003</td></tr>
+              <tr><td><code>http</code> — external APIs, web fetch</td><td class="num mono">5</td><td class="num mono">$0.0005</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="price-note">Each tool's price lives in its manifest; heavy tools cost more. Every price on this page fits in an HTTP header: <code>X-Credits-Charged</code>.</p>
+      </div>
+      <div class="price-anchor">
+        <span class="panel-label">anchor rate</span>
+        <div class="big">1 USDC = <em>10,000</em> credits</div>
+        <p class="muted" style="margin:6px 0 0; font-size:14.5px">1 credit = $0.0001. Top up a key with USDC over x402, or skip the account and pay per call. No seats, no tiers.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="/" aria-label="jackfield home">
+          <svg class="mark" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="3.5"><circle cx="32" cy="20" r="6.5"/><circle cx="50" cy="20" r="6.5"/><circle cx="14" cy="44" r="6.5"/><circle cx="32" cy="44" r="6.5"/></g><path d="M14 20C14 38 50 26 50 44" stroke="#FF6A1A" stroke-width="4.5" stroke-linecap="round"/><circle cx="14" cy="20" r="7" fill="#FF6A1A"/><circle cx="14" cy="20" r="2.5" fill="#0B0E12"/><circle cx="50" cy="44" r="7" fill="#FF6A1A"/><circle cx="50" cy="44" r="2.5" fill="#0B0E12"/></svg>
+          <span class="wordmark">jackfield</span>
+        </a>
+        <p>Jack in once. Reach every tool.</p>
+      </div>
+      <div class="foot-cols">
+        <div class="foot-col">
+          <span class="panel-label">portal</span>
+          <ul>
+            <li><a href="/catalog/">catalog</a></li>
+            <li><a href="/console/">console</a></li>
+            <li><a href="/docs/">docs</a></li>
+          </ul>
+        </div>
+        <div class="foot-col">
+          <span class="panel-label">machine surfaces</span>
+          <ul>
+            <li><a href="/v1/health">GET /v1/health</a></li>
+            <li><a href="/openapi.json">GET /openapi.json</a></li>
+            <li><a href="/metrics">GET /metrics</a></li>
+            <li><span>POST /mcp</span></li>
+          </ul>
+        </div>
+        <div class="foot-col">
+          <span class="panel-label">elsewhere</span>
+          <ul>
+            <li><a href="https://github.com/jackfield-dev/jackfield" rel="noopener">github</a></li>
+            <li><a href="https://jackfield.dev">jackfield.dev</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="foot-meta">
+      <span>One Rust binary. SQLite. Sandboxed executors. USDC over x402 on Solana.</span>
+      <span class="mono">© 2026 jackfield</span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

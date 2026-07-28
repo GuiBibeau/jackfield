@@ -1,0 +1,362 @@
+[
+  {
+    "name": "color_convert",
+    "title": "Convert color",
+    "description": "Convert a CSS color (#rrggbb, rgb(...) or hsl(...)) into hex, RGB and HSL representations plus relative luminance and is_dark.",
+    "category": "dev",
+    "tags": [
+      "dev",
+      "color",
+      "css"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "color": {
+          "type": "string",
+          "description": "CSS color: #rrggbb, rgb(r,g,b) or hsl(h,s%,l%)."
+        }
+      },
+      "required": [
+        "color"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "color": "#ff6a1a"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "color_convert"
+    }
+  },
+  {
+    "name": "semver_compare",
+    "title": "Compare semver",
+    "description": "Compare two semantic versions. Returns ordering lt/eq/gt plus a_valid and b_valid flags.",
+    "category": "dev",
+    "tags": [
+      "dev",
+      "semver",
+      "versions"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string",
+          "description": "First version, e.g. 1.2.3."
+        },
+        "b": {
+          "type": "string",
+          "description": "Second version, e.g. 1.10.0."
+        }
+      },
+      "required": [
+        "a",
+        "b"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "a": "1.2.3",
+          "b": "1.10.0"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "semver_compare"
+    }
+  },
+  {
+    "name": "semver_satisfies",
+    "title": "Semver range check",
+    "description": "Check whether a version satisfies a semver requirement range like ^1.2, ~2.3.4 or >=2, <3. Returns `satisfies` (bool).",
+    "category": "dev",
+    "tags": [
+      "dev",
+      "semver",
+      "versions"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "string",
+          "description": "Version to test, e.g. 1.4.2."
+        },
+        "requirement": {
+          "type": "string",
+          "description": "Requirement range, e.g. ^1.2 or >=2, <3."
+        }
+      },
+      "required": [
+        "version",
+        "requirement"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "version": "1.4.2",
+          "requirement": "^1.2"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "semver_satisfies"
+    }
+  },
+  {
+    "name": "luhn_check",
+    "title": "Luhn checksum",
+    "description": "Validate a digit string with the Luhn checksum (credit cards, IMEI). Returns `valid` plus a card-type hint (visa/mastercard/amex) when recognizable.",
+    "category": "dev",
+    "tags": [
+      "dev",
+      "validate",
+      "finance"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "number": {
+          "type": "string",
+          "description": "Digit string to check; spaces and dashes are ignored."
+        }
+      },
+      "required": [
+        "number"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "number": "4242424242424242"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "luhn_check"
+    }
+  },
+  {
+    "name": "iban_validate",
+    "title": "Validate IBAN",
+    "description": "Validate an IBAN using the mod-97 checksum. Returns valid, the ISO country code and the IBAN formatted in 4-character blocks.",
+    "category": "dev",
+    "tags": [
+      "dev",
+      "validate",
+      "finance"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "iban": {
+          "type": "string",
+          "description": "IBAN to validate; spaces are ignored."
+        }
+      },
+      "required": [
+        "iban"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "iban": "DE89370400440532013000"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "iban_validate"
+    }
+  },
+  {
+    "name": "qr_generate",
+    "title": "QR code (SVG)",
+    "description": "Render text or a URL (max 1024 chars) as a QR code and return it as an SVG string. Optional `size` in pixels, 128-512.",
+    "category": "dev",
+    "tags": [
+      "dev",
+      "qr",
+      "generate"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "string",
+          "description": "Content to encode, max 1024 characters.",
+          "maxLength": 1024
+        },
+        "size": {
+          "type": "integer",
+          "description": "SVG size in pixels, 128-512.",
+          "minimum": 128,
+          "maximum": 512
+        }
+      },
+      "required": [
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "data": "https://jackfield.dev",
+          "size": 256
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "qr_generate"
+    }
+  },
+  {
+    "name": "markdown_to_html",
+    "title": "Markdown to HTML",
+    "description": "Convert Markdown (CommonMark, max 64 KiB) to HTML. Raw HTML in the input is escaped, so output is safe to embed.",
+    "category": "dev",
+    "tags": [
+      "dev",
+      "markdown",
+      "convert"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "markdown": {
+          "type": "string",
+          "description": "Markdown source, max 64 KiB."
+        }
+      },
+      "required": [
+        "markdown"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "markdown": "# jackfield\n\nJack in once. *Reach every tool.*"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "markdown_to_html"
+    }
+  },
+  {
+    "name": "markdown_strip",
+    "title": "Strip Markdown",
+    "description": "Strip Markdown syntax and return plain text.",
+    "category": "dev",
+    "tags": [
+      "dev",
+      "markdown",
+      "convert"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "markdown": {
+          "type": "string",
+          "description": "Markdown source to strip."
+        }
+      },
+      "required": [
+        "markdown"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "markdown": "# Title\n\nSome **bold** and [a link](https://example.com)."
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "markdown_strip"
+    }
+  },
+  {
+    "name": "cron_explain",
+    "title": "Explain cron",
+    "description": "Explain a cron expression (standard 5-field, or 6/7-field with seconds) and list the next `count` run times as UTC ISO timestamps (default 3, max 20).",
+    "category": "dev",
+    "tags": [
+      "dev",
+      "cron",
+      "schedule"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "expression": {
+          "type": "string",
+          "description": "Cron expression, e.g. 0 9 * * 1-5."
+        },
+        "count": {
+          "type": "integer",
+          "description": "How many upcoming run times to list (1-20, default 3).",
+          "minimum": 1,
+          "maximum": 20
+        }
+      },
+      "required": [
+        "expression"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "expression": "0 9 * * 1-5",
+          "count": 3
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "cron_explain"
+    }
+  }
+]

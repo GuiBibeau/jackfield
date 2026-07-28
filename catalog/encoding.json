@@ -1,0 +1,565 @@
+[
+  {
+    "name": "base64_encode",
+    "title": "Base64 encode",
+    "description": "Encode a UTF-8 string to standard Base64 (RFC 4648, padded). Returns `output`.",
+    "category": "encoding",
+    "tags": [
+      "encoding",
+      "base64"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "string",
+          "description": "Input string to transform."
+        }
+      },
+      "required": [
+        "input"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "input": "jack in once"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "encode",
+      "config": {
+        "op": "base64_encode"
+      }
+    }
+  },
+  {
+    "name": "base64_decode",
+    "title": "Base64 decode",
+    "description": "Decode standard Base64 to a UTF-8 string. Invalid Base64 or non-UTF-8 bytes return execution_error.",
+    "category": "encoding",
+    "tags": [
+      "encoding",
+      "base64"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "string",
+          "description": "Input string to transform."
+        }
+      },
+      "required": [
+        "input"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "input": "amFjayBpbiBvbmNl"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "encode",
+      "config": {
+        "op": "base64_decode"
+      }
+    }
+  },
+  {
+    "name": "base64url_encode",
+    "title": "Base64url encode",
+    "description": "Encode a UTF-8 string to URL-safe Base64 (RFC 4648 section 5; '-' and '_' alphabet).",
+    "category": "encoding",
+    "tags": [
+      "encoding",
+      "base64url"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "string",
+          "description": "Input string to transform."
+        }
+      },
+      "required": [
+        "input"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "input": "jack in once?"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "encode",
+      "config": {
+        "op": "base64url_encode"
+      }
+    }
+  },
+  {
+    "name": "base64url_decode",
+    "title": "Base64url decode",
+    "description": "Decode URL-safe Base64 ('-' and '_' alphabet) to a UTF-8 string.",
+    "category": "encoding",
+    "tags": [
+      "encoding",
+      "base64url"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "string",
+          "description": "Input string to transform."
+        }
+      },
+      "required": [
+        "input"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "input": "amFjayBpbiBvbmNlPw"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "encode",
+      "config": {
+        "op": "base64url_decode"
+      }
+    }
+  },
+  {
+    "name": "hex_encode",
+    "title": "Hex encode",
+    "description": "Encode a UTF-8 string to lowercase hexadecimal.",
+    "category": "encoding",
+    "tags": [
+      "encoding",
+      "hex"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "string",
+          "description": "Input string to transform."
+        }
+      },
+      "required": [
+        "input"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "input": "jackfield"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "encode",
+      "config": {
+        "op": "hex_encode"
+      }
+    }
+  },
+  {
+    "name": "hex_decode",
+    "title": "Hex decode",
+    "description": "Decode a hexadecimal string to UTF-8 text. Odd length or non-hex characters return execution_error.",
+    "category": "encoding",
+    "tags": [
+      "encoding",
+      "hex"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "string",
+          "description": "Input string to transform."
+        }
+      },
+      "required": [
+        "input"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "input": "6a61636b6669656c64"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "encode",
+      "config": {
+        "op": "hex_decode"
+      }
+    }
+  },
+  {
+    "name": "url_encode",
+    "title": "URL encode",
+    "description": "Percent-encode a string for safe use inside a URL component.",
+    "category": "encoding",
+    "tags": [
+      "encoding",
+      "url"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "string",
+          "description": "Input string to transform."
+        }
+      },
+      "required": [
+        "input"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "input": "q=jack field&x=1"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "encode",
+      "config": {
+        "op": "url_encode"
+      }
+    }
+  },
+  {
+    "name": "url_decode",
+    "title": "URL decode",
+    "description": "Decode percent-encoded (%XX) sequences in a string.",
+    "category": "encoding",
+    "tags": [
+      "encoding",
+      "url"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "string",
+          "description": "Input string to transform."
+        }
+      },
+      "required": [
+        "input"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "input": "q%3Djack%20field%26x%3D1"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "encode",
+      "config": {
+        "op": "url_decode"
+      }
+    }
+  },
+  {
+    "name": "html_escape",
+    "title": "HTML escape",
+    "description": "Escape HTML special characters (& < > \" ') into entities so text renders literally in HTML.",
+    "category": "encoding",
+    "tags": [
+      "encoding",
+      "html"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "string",
+          "description": "Input string to transform."
+        }
+      },
+      "required": [
+        "input"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "input": "<b>5 credits</b> & counting"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "encode",
+      "config": {
+        "op": "html_escape"
+      }
+    }
+  },
+  {
+    "name": "html_unescape",
+    "title": "HTML unescape",
+    "description": "Convert HTML entities (&amp;, &lt;, &#39;, ...) back to characters.",
+    "category": "encoding",
+    "tags": [
+      "encoding",
+      "html"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "string",
+          "description": "Input string to transform."
+        }
+      },
+      "required": [
+        "input"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "input": "&lt;b&gt;5 credits&lt;/b&gt; &amp; counting"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "encode",
+      "config": {
+        "op": "html_unescape"
+      }
+    }
+  },
+  {
+    "name": "rot13",
+    "title": "ROT13",
+    "description": "Apply ROT13 rotation to ASCII letters; other characters pass through. Applying it twice restores the input.",
+    "category": "encoding",
+    "tags": [
+      "encoding",
+      "rot13"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "string",
+          "description": "Input string to transform."
+        }
+      },
+      "required": [
+        "input"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "input": "jackfield"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "encode",
+      "config": {
+        "op": "rot13"
+      }
+    }
+  },
+  {
+    "name": "base58_encode",
+    "title": "Base58 encode",
+    "description": "Encode bytes to Base58 (Bitcoin/Solana alphabet). `input_encoding` selects how `input` is read: utf8 (default) or hex.",
+    "category": "encoding",
+    "tags": [
+      "encoding",
+      "base58",
+      "solana"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "string",
+          "description": "Data to encode, as UTF-8 text or a hex string per input_encoding."
+        },
+        "input_encoding": {
+          "type": "string",
+          "description": "How to interpret `input`: utf8 (default) or hex.",
+          "enum": [
+            "utf8",
+            "hex"
+          ]
+        }
+      },
+      "required": [
+        "input"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "input": "hello"
+        }
+      },
+      {
+        "args": {
+          "input": "deadbeef",
+          "input_encoding": "hex"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "base58_encode"
+    }
+  },
+  {
+    "name": "base58_decode",
+    "title": "Base58 decode",
+    "description": "Decode a Base58 string (Bitcoin/Solana alphabet) to bytes. `output_encoding` selects the result format: hex (default) or utf8.",
+    "category": "encoding",
+    "tags": [
+      "encoding",
+      "base58",
+      "solana"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "string",
+          "description": "Base58 string to decode."
+        },
+        "output_encoding": {
+          "type": "string",
+          "description": "Result format: hex (default) or utf8.",
+          "enum": [
+            "utf8",
+            "hex"
+          ]
+        }
+      },
+      "required": [
+        "input"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "input": "Cn8eVZg",
+          "output_encoding": "utf8"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "base58_decode"
+    }
+  },
+  {
+    "name": "jwt_decode",
+    "title": "Decode JWT",
+    "description": "Decode a JWT's header and payload WITHOUT verifying the signature — inspection only. Returns header, payload, signature_b64 and a not-verified note.",
+    "category": "encoding",
+    "tags": [
+      "encoding",
+      "jwt",
+      "auth"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "token": {
+          "type": "string",
+          "description": "JWT string (header.payload.signature)."
+        }
+      },
+      "required": [
+        "token"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "jwt_decode"
+    }
+  }
+]

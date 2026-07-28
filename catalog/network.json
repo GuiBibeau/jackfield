@@ -1,0 +1,149 @@
+[
+  {
+    "name": "dns_lookup",
+    "title": "DNS lookup",
+    "description": "Resolve a hostname to its A/AAAA IP addresses using the gateway's resolver. Returns `addresses`.",
+    "category": "network",
+    "tags": [
+      "network",
+      "dns"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "hostname": {
+          "type": "string",
+          "description": "Hostname to resolve, e.g. example.com."
+        }
+      },
+      "required": [
+        "hostname"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "hostname": "example.com"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "dns_lookup"
+    }
+  },
+  {
+    "name": "ip_calc",
+    "title": "CIDR calculator",
+    "description": "IPv4 CIDR math: network, broadcast, first/last host, usable host count, netmask and prefix for a block like 10.0.0.0/24. IPv4 only.",
+    "category": "network",
+    "tags": [
+      "network",
+      "ip",
+      "cidr"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "cidr": {
+          "type": "string",
+          "description": "IPv4 CIDR block, e.g. 10.0.0.0/24."
+        }
+      },
+      "required": [
+        "cidr"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "cidr": "192.168.1.0/28"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "ip_calc"
+    }
+  },
+  {
+    "name": "ip_validate",
+    "title": "Validate IP",
+    "description": "Validate an IP address string. Returns valid, version (4 or 6), is_private and is_loopback.",
+    "category": "network",
+    "tags": [
+      "network",
+      "ip",
+      "validate"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "ip": {
+          "type": "string",
+          "description": "IP address to validate, v4 or v6."
+        }
+      },
+      "required": [
+        "ip"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "ip": "2001:db8::1"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "ip_validate"
+    }
+  },
+  {
+    "name": "mime_lookup",
+    "title": "MIME type lookup",
+    "description": "Guess the MIME type from a filename extension, e.g. report.pdf -> application/pdf. Returns `mime`.",
+    "category": "network",
+    "tags": [
+      "network",
+      "mime",
+      "files"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "filename": {
+          "type": "string",
+          "description": "Filename or path whose extension to look up."
+        }
+      },
+      "required": [
+        "filename"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "filename": "report.pdf"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "mime_lookup"
+    }
+  }
+]

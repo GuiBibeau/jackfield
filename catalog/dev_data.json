@@ -1,0 +1,488 @@
+[
+  {
+    "name": "github_repo",
+    "title": "GitHub repository",
+    "description": "Public GitHub repository metadata: description, stars, forks, open issues, default branch, license, primary language and pushed_at. Unauthenticated (60 req/h upstream limit).",
+    "category": "dev_data",
+    "tags": [
+      "github",
+      "repo",
+      "dev"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string",
+          "description": "Repository owner (user or org), e.g. rust-lang."
+        },
+        "repo": {
+          "type": "string",
+          "description": "Repository name, e.g. rust."
+        }
+      },
+      "required": [
+        "owner",
+        "repo"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "owner": "rust-lang",
+          "repo": "rust"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://api.github.com/repos/{owner}/{repo}",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)",
+          "Accept": "application/vnd.github+json"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536
+        }
+      }
+    }
+  },
+  {
+    "name": "github_user",
+    "title": "GitHub user",
+    "description": "Public GitHub user or organization profile: name, bio, company, location, blog, public repo and follower counts.",
+    "category": "dev_data",
+    "tags": [
+      "github",
+      "user",
+      "dev"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string",
+          "description": "GitHub login, e.g. torvalds."
+        }
+      },
+      "required": [
+        "username"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "username": "torvalds"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://api.github.com/users/{username}",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)",
+          "Accept": "application/vnd.github+json"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536
+        }
+      }
+    }
+  },
+  {
+    "name": "github_search_repos",
+    "title": "Search GitHub repos",
+    "description": "Search public GitHub repositories with GitHub search syntax (e.g. 'language:rust stars:>1000'). Returns up to `limit` (1-20, default 5) items ranked by best match. Unauthenticated search is limited to ~10 req/min upstream.",
+    "category": "dev_data",
+    "tags": [
+      "github",
+      "search",
+      "dev"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "q": {
+          "type": "string",
+          "description": "GitHub repository search query, e.g. language:rust http server."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Max results, 1-20 (default 5).",
+          "minimum": 1,
+          "maximum": 20
+        }
+      },
+      "required": [
+        "q"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "q": "language:rust http server",
+          "limit": 5
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://api.github.com/search/repositories?q={q}&per_page={limit?5}",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)",
+          "Accept": "application/vnd.github+json"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536,
+          "pick": "/items"
+        }
+      }
+    }
+  },
+  {
+    "name": "github_latest_release",
+    "title": "Latest GitHub release",
+    "description": "Latest published release of a GitHub repository: tag_name, name, published_at, body and assets. 404 when the repo has no releases (tags alone do not count).",
+    "category": "dev_data",
+    "tags": [
+      "github",
+      "release",
+      "dev"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string",
+          "description": "Repository owner, e.g. cli."
+        },
+        "repo": {
+          "type": "string",
+          "description": "Repository name, e.g. cli."
+        }
+      },
+      "required": [
+        "owner",
+        "repo"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "owner": "cli",
+          "repo": "cli"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://api.github.com/repos/{owner}/{repo}/releases/latest",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)",
+          "Accept": "application/vnd.github+json"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536
+        }
+      }
+    }
+  },
+  {
+    "name": "npm_package",
+    "title": "npm package",
+    "description": "Latest published version of an npm package: version, description, dependencies and dist metadata. Scoped names like @solana/kit work URL-encoded.",
+    "category": "dev_data",
+    "tags": [
+      "npm",
+      "packages",
+      "javascript"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "package": {
+          "type": "string",
+          "description": "npm package name, e.g. express or @solana/kit."
+        }
+      },
+      "required": [
+        "package"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "package": "express"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://registry.npmjs.org/{package}/latest",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536
+        }
+      }
+    }
+  },
+  {
+    "name": "pypi_package",
+    "title": "PyPI package",
+    "description": "PyPI package metadata for the latest version: summary, version, requires_python, license and project URLs.",
+    "category": "dev_data",
+    "tags": [
+      "pypi",
+      "packages",
+      "python"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "package": {
+          "type": "string",
+          "description": "PyPI package name, e.g. requests."
+        }
+      },
+      "required": [
+        "package"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "package": "requests"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://pypi.org/pypi/{package}/json",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536,
+          "pick": "/info"
+        }
+      }
+    }
+  },
+  {
+    "name": "crates_io_crate",
+    "title": "crates.io crate",
+    "description": "crates.io crate metadata: max_version, newest_version, description, total downloads, repository and documentation links.",
+    "category": "dev_data",
+    "tags": [
+      "crates",
+      "packages",
+      "rust"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "crate": {
+          "type": "string",
+          "description": "Crate name, e.g. serde."
+        }
+      },
+      "required": [
+        "crate"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "crate": "serde"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://crates.io/api/v1/crates/{crate}",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536,
+          "pick": "/crate"
+        }
+      }
+    }
+  },
+  {
+    "name": "hn_top_stories",
+    "title": "HN top story ids",
+    "description": "Current Hacker News top-story ids: a ranked JSON array of up to 500 integers. Fetch details for individual ids with hn_item.",
+    "category": "dev_data",
+    "tags": [
+      "hackernews",
+      "news",
+      "dev"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {}
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://hacker-news.firebaseio.com/v0/topstories.json",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536
+        }
+      }
+    }
+  },
+  {
+    "name": "hn_item",
+    "title": "HN item",
+    "description": "A Hacker News item by numeric id: story, comment or job with title, url, score, by, time (unix seconds) and kids (comment ids).",
+    "category": "dev_data",
+    "tags": [
+      "hackernews",
+      "news",
+      "dev"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "description": "Hacker News item id, e.g. 8863.",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "id": 8863
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://hacker-news.firebaseio.com/v0/item/{id}.json",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536
+        }
+      }
+    }
+  },
+  {
+    "name": "spaceflight_news",
+    "title": "Spaceflight news",
+    "description": "Latest spaceflight news articles from the Spaceflight News API: title, url, news_site, summary and published_at. `limit` 1-50 (default 5).",
+    "category": "dev_data",
+    "tags": [
+      "space",
+      "news"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "description": "Number of articles, 1-50 (default 5).",
+          "minimum": 1,
+          "maximum": 50
+        }
+      },
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "limit": 5
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://api.spaceflightnewsapi.net/v4/articles/?limit={limit?5}",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536,
+          "pick": "/results"
+        }
+      }
+    }
+  }
+]

@@ -1,0 +1,505 @@
+[
+  {
+    "name": "hash_sha256",
+    "title": "SHA-256 hash",
+    "description": "Compute the SHA-256 digest of a UTF-8 string. `output` selects hex (default) or base64.",
+    "category": "crypto",
+    "tags": [
+      "crypto",
+      "hash",
+      "sha256"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "string",
+          "description": "Input string to hash (UTF-8)."
+        },
+        "output": {
+          "type": "string",
+          "description": "Digest encoding: hex (default) or base64.",
+          "enum": [
+            "hex",
+            "base64"
+          ]
+        }
+      },
+      "required": [
+        "input"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "input": "jack in once"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "hash",
+      "config": {
+        "algo": "sha256"
+      }
+    }
+  },
+  {
+    "name": "hash_sha512",
+    "title": "SHA-512 hash",
+    "description": "Compute the SHA-512 digest of a UTF-8 string. `output` selects hex (default) or base64.",
+    "category": "crypto",
+    "tags": [
+      "crypto",
+      "hash",
+      "sha512"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "string",
+          "description": "Input string to hash (UTF-8)."
+        },
+        "output": {
+          "type": "string",
+          "description": "Digest encoding: hex (default) or base64.",
+          "enum": [
+            "hex",
+            "base64"
+          ]
+        }
+      },
+      "required": [
+        "input"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "input": "jack in once"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "hash",
+      "config": {
+        "algo": "sha512"
+      }
+    }
+  },
+  {
+    "name": "hash_sha1",
+    "title": "SHA-1 hash",
+    "description": "Compute the SHA-1 digest of a UTF-8 string. SHA-1 is collision-broken; use only for legacy interop, never for security.",
+    "category": "crypto",
+    "tags": [
+      "crypto",
+      "hash",
+      "sha1"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "string",
+          "description": "Input string to hash (UTF-8)."
+        },
+        "output": {
+          "type": "string",
+          "description": "Digest encoding: hex (default) or base64.",
+          "enum": [
+            "hex",
+            "base64"
+          ]
+        }
+      },
+      "required": [
+        "input"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "input": "jack in once"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "hash",
+      "config": {
+        "algo": "sha1"
+      }
+    }
+  },
+  {
+    "name": "hash_md5",
+    "title": "MD5 hash",
+    "description": "Compute the MD5 digest of a UTF-8 string. MD5 is broken for security; use only for checksums and legacy interop.",
+    "category": "crypto",
+    "tags": [
+      "crypto",
+      "hash",
+      "md5"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "string",
+          "description": "Input string to hash (UTF-8)."
+        },
+        "output": {
+          "type": "string",
+          "description": "Digest encoding: hex (default) or base64.",
+          "enum": [
+            "hex",
+            "base64"
+          ]
+        }
+      },
+      "required": [
+        "input"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "input": "jack in once"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "hash",
+      "config": {
+        "algo": "md5"
+      }
+    }
+  },
+  {
+    "name": "hash_crc32",
+    "title": "CRC32 checksum",
+    "description": "Compute the CRC32 (IEEE) checksum of a UTF-8 string, returned hex (default) or base64.",
+    "category": "crypto",
+    "tags": [
+      "crypto",
+      "hash",
+      "crc32"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "string",
+          "description": "Input string to hash (UTF-8)."
+        },
+        "output": {
+          "type": "string",
+          "description": "Digest encoding: hex (default) or base64.",
+          "enum": [
+            "hex",
+            "base64"
+          ]
+        }
+      },
+      "required": [
+        "input"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "input": "jack in once"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "hash",
+      "config": {
+        "algo": "crc32"
+      }
+    }
+  },
+  {
+    "name": "hmac_sha256",
+    "title": "HMAC-SHA256",
+    "description": "Compute an HMAC-SHA256 signature over `message` using `key` (both UTF-8). `output` selects hex (default) or base64.",
+    "category": "crypto",
+    "tags": [
+      "crypto",
+      "hmac",
+      "sha256"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string",
+          "description": "Message to sign (UTF-8)."
+        },
+        "key": {
+          "type": "string",
+          "description": "Secret key (UTF-8)."
+        },
+        "output": {
+          "type": "string",
+          "description": "Signature encoding: hex (default) or base64.",
+          "enum": [
+            "hex",
+            "base64"
+          ]
+        }
+      },
+      "required": [
+        "message",
+        "key"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "message": "amount=5&tool=web_fetch",
+          "key": "shared-secret"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "hmac_sign",
+      "config": {
+        "algo": "sha256"
+      }
+    }
+  },
+  {
+    "name": "hmac_sha512",
+    "title": "HMAC-SHA512",
+    "description": "Compute an HMAC-SHA512 signature over `message` using `key` (both UTF-8). `output` selects hex (default) or base64.",
+    "category": "crypto",
+    "tags": [
+      "crypto",
+      "hmac",
+      "sha512"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string",
+          "description": "Message to sign (UTF-8)."
+        },
+        "key": {
+          "type": "string",
+          "description": "Secret key (UTF-8)."
+        },
+        "output": {
+          "type": "string",
+          "description": "Signature encoding: hex (default) or base64.",
+          "enum": [
+            "hex",
+            "base64"
+          ]
+        }
+      },
+      "required": [
+        "message",
+        "key"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "message": "amount=5&tool=web_fetch",
+          "key": "shared-secret"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "hmac_sign",
+      "config": {
+        "algo": "sha512"
+      }
+    }
+  },
+  {
+    "name": "ed25519_keygen",
+    "title": "Generate ed25519 keypair",
+    "description": "Generate a new random ed25519 keypair. Returns public_key_base58 and secret_key_base58 (64-byte keypair encoding) plus a handling warning. Keys are generated server-side; do not hold real funds with them.",
+    "category": "crypto",
+    "tags": [
+      "crypto",
+      "ed25519",
+      "keys"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {}
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "ed25519_keygen"
+    }
+  },
+  {
+    "name": "ed25519_sign",
+    "title": "ed25519 sign",
+    "description": "Sign a UTF-8 message with an ed25519 secret key (base58-encoded 64-byte keypair, as produced by ed25519_keygen). Returns signature_base58.",
+    "category": "crypto",
+    "tags": [
+      "crypto",
+      "ed25519",
+      "sign"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string",
+          "description": "Message to sign (UTF-8)."
+        },
+        "secret_key_base58": {
+          "type": "string",
+          "description": "Base58-encoded 64-byte ed25519 keypair (seed + public key)."
+        }
+      },
+      "required": [
+        "message",
+        "secret_key_base58"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "message": "jack in once",
+          "secret_key_base58": "5MpztFa4bR3BZQBUV787HfGykkH3uKJtRnMTqMjmVf4LR4vT5aV4CkDMiw592GUgx5A5CEjKjEpUnVkuttGgFXLU"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "ed25519_sign"
+    }
+  },
+  {
+    "name": "ed25519_verify",
+    "title": "ed25519 verify",
+    "description": "Verify an ed25519 signature (base58) over a UTF-8 message against a base58 public key. Returns `valid` (bool).",
+    "category": "crypto",
+    "tags": [
+      "crypto",
+      "ed25519",
+      "verify"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string",
+          "description": "Message that was signed (UTF-8)."
+        },
+        "signature_base58": {
+          "type": "string",
+          "description": "Base58-encoded 64-byte signature."
+        },
+        "public_key_base58": {
+          "type": "string",
+          "description": "Base58-encoded 32-byte ed25519 public key."
+        }
+      },
+      "required": [
+        "message",
+        "signature_base58",
+        "public_key_base58"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "message": "jack in once",
+          "signature_base58": "38UEb6jLJa6QP7fwSuHccFv1M9YmgC1N8v43dtNiw6oohhpUXbNJrP8rEHAHEJq65kX9AfnYDosmvVgErrtAy8PY",
+          "public_key_base58": "9macrtw44tANvkDFFj22PNq1HqCYtz7spdRTg9w5yN3z"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "ed25519_verify"
+    }
+  },
+  {
+    "name": "password_strength",
+    "title": "Password strength",
+    "description": "Estimate password strength: entropy_bits, a 0-4 score, a human crack-time estimate and improvement suggestions. The password is excluded from audit logs.",
+    "category": "crypto",
+    "tags": [
+      "crypto",
+      "password"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "password": {
+          "type": "string",
+          "description": "Password to evaluate. Not logged."
+        }
+      },
+      "required": [
+        "password"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "password": "correct horse battery staple"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "password_strength"
+    }
+  }
+]

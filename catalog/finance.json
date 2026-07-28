@@ -1,0 +1,159 @@
+[
+  {
+    "name": "fx_latest",
+    "title": "Latest FX rates",
+    "description": "Latest ECB reference exchange rates via Frankfurter (no key). `base` is an ISO 4217 code (default EUR); returns a `rates` object keyed by currency code. Updated once per business day around 16:00 CET.",
+    "category": "finance",
+    "tags": [
+      "finance",
+      "fx",
+      "currency"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "base": {
+          "type": "string",
+          "description": "Base currency, ISO 4217 code (default EUR)."
+        }
+      },
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "base": "USD"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://api.frankfurter.dev/v1/latest?base={base?EUR}",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536
+        }
+      }
+    }
+  },
+  {
+    "name": "fx_convert",
+    "title": "Convert currency",
+    "description": "Convert an amount between two ISO 4217 currencies using latest ECB reference rates (Frankfurter). The converted amount appears under rates[to].",
+    "category": "finance",
+    "tags": [
+      "finance",
+      "fx",
+      "convert"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "amount": {
+          "type": "number",
+          "description": "Amount in the source currency.",
+          "exclusiveMinimum": 0
+        },
+        "from": {
+          "type": "string",
+          "description": "Source currency, ISO 4217 code, e.g. USD."
+        },
+        "to": {
+          "type": "string",
+          "description": "Target currency, ISO 4217 code, e.g. EUR."
+        }
+      },
+      "required": [
+        "amount",
+        "from",
+        "to"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "amount": 100,
+          "from": "USD",
+          "to": "EUR"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://api.frankfurter.dev/v1/latest?amount={amount}&base={from}&symbols={to}",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536
+        }
+      }
+    }
+  },
+  {
+    "name": "fx_historical",
+    "title": "Historical FX rates",
+    "description": "ECB reference rates for a past date (YYYY-MM-DD, data back to 1999) via Frankfurter. Weekends and holidays return the previous business day's rates.",
+    "category": "finance",
+    "tags": [
+      "finance",
+      "fx",
+      "historical"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "description": "Date in YYYY-MM-DD form.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "base": {
+          "type": "string",
+          "description": "Base currency, ISO 4217 code (default EUR)."
+        }
+      },
+      "required": [
+        "date"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "date": "2020-01-15",
+          "base": "USD"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://api.frankfurter.dev/v1/{date}?base={base?EUR}",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536
+        }
+      }
+    }
+  }
+]

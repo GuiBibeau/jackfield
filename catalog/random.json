@@ -1,0 +1,341 @@
+[
+  {
+    "name": "random_number",
+    "title": "Random integers",
+    "description": "Generate 1-100 uniform random integers in [min, max] inclusive. Returns `values` as an array.",
+    "category": "random",
+    "tags": [
+      "random",
+      "number"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "min": {
+          "type": "integer",
+          "description": "Inclusive lower bound."
+        },
+        "max": {
+          "type": "integer",
+          "description": "Inclusive upper bound; must be >= min."
+        },
+        "count": {
+          "type": "integer",
+          "description": "How many integers to generate (1-100, default 1).",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "min",
+        "max"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "min": 1,
+          "max": 100,
+          "count": 3
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "random_number"
+    }
+  },
+  {
+    "name": "random_string",
+    "title": "Random string",
+    "description": "Generate a random string of 1-256 characters from a charset: alnum (default), alpha, numeric, hex, or custom (then supply custom_chars).",
+    "category": "random",
+    "tags": [
+      "random",
+      "string"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "length": {
+          "type": "integer",
+          "description": "String length, 1-256.",
+          "minimum": 1,
+          "maximum": 256
+        },
+        "charset": {
+          "type": "string",
+          "description": "Character set (default alnum). With custom, custom_chars is required.",
+          "enum": [
+            "alnum",
+            "alpha",
+            "numeric",
+            "hex",
+            "custom"
+          ]
+        },
+        "custom_chars": {
+          "type": "string",
+          "description": "Characters to draw from when charset is custom."
+        }
+      },
+      "required": [
+        "length"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "length": 16
+        }
+      },
+      {
+        "args": {
+          "length": 8,
+          "charset": "custom",
+          "custom_chars": "ACGT"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "random_string"
+    }
+  },
+  {
+    "name": "random_password",
+    "title": "Random password",
+    "description": "Generate a random password of 8-128 characters (default 20). Booleans toggle symbols, digits and uppercase; returns the password and its entropy_bits.",
+    "category": "random",
+    "tags": [
+      "random",
+      "password"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "length": {
+          "type": "integer",
+          "description": "Password length, 8-128 (default 20).",
+          "minimum": 8,
+          "maximum": 128
+        },
+        "symbols": {
+          "type": "boolean",
+          "description": "Include symbols (default true)."
+        },
+        "digits": {
+          "type": "boolean",
+          "description": "Include digits (default true)."
+        },
+        "uppercase": {
+          "type": "boolean",
+          "description": "Include uppercase letters (default true)."
+        }
+      },
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "length": 24,
+          "symbols": true
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "random_password"
+    }
+  },
+  {
+    "name": "random_choice",
+    "title": "Random choice",
+    "description": "Pick `count` random entries from up to 1000 string options; unique=true samples without replacement. Returns `choices`.",
+    "category": "random",
+    "tags": [
+      "random",
+      "choice"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "options": {
+          "type": "array",
+          "description": "Options to choose from (1-1000 strings).",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "maxItems": 1000
+        },
+        "count": {
+          "type": "integer",
+          "description": "How many picks (default 1).",
+          "minimum": 1
+        },
+        "unique": {
+          "type": "boolean",
+          "description": "Sample without replacement (default false)."
+        }
+      },
+      "required": [
+        "options"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "options": [
+            "red",
+            "green",
+            "blue"
+          ],
+          "count": 2,
+          "unique": true
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "random_choice"
+    }
+  },
+  {
+    "name": "random_bytes",
+    "title": "Random bytes",
+    "description": "Generate 1-1024 random bytes, returned hex (default) or base64 encoded in `value`.",
+    "category": "random",
+    "tags": [
+      "random",
+      "bytes"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "length": {
+          "type": "integer",
+          "description": "Number of bytes, 1-1024.",
+          "minimum": 1,
+          "maximum": 1024
+        },
+        "encoding": {
+          "type": "string",
+          "description": "Output encoding: hex (default) or base64.",
+          "enum": [
+            "hex",
+            "base64"
+          ]
+        }
+      },
+      "required": [
+        "length"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "length": 32,
+          "encoding": "hex"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "random_bytes"
+    }
+  },
+  {
+    "name": "dice_roll",
+    "title": "Roll dice",
+    "description": "Roll dice from notation like 3d6+2 (max 100 dice, max 1000 sides, optional +/- modifier). Returns individual rolls, modifier and total.",
+    "category": "random",
+    "tags": [
+      "random",
+      "dice",
+      "games"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "notation": {
+          "type": "string",
+          "description": "Dice notation XdY or XdY+Z / XdY-Z, e.g. 3d6+2."
+        }
+      },
+      "required": [
+        "notation"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "notation": "3d6+2"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "dice_roll"
+    }
+  },
+  {
+    "name": "random_shuffle",
+    "title": "Shuffle array",
+    "description": "Return a uniformly shuffled copy of an array of up to 1000 items (any JSON values).",
+    "category": "random",
+    "tags": [
+      "random",
+      "shuffle"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "description": "Items to shuffle (max 1000, any JSON values).",
+          "maxItems": 1000
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "items": [
+            "alpha",
+            "bravo",
+            "charlie",
+            "delta"
+          ]
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "random_shuffle"
+    }
+  }
+]

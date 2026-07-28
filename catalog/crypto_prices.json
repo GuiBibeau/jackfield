@@ -1,0 +1,233 @@
+[
+  {
+    "name": "crypto_price",
+    "title": "Crypto spot price",
+    "description": "Spot prices for one or more CoinGecko coin ids (comma-separated, e.g. bitcoin,solana) in one or more vs currencies (comma-separated, default usd).",
+    "category": "crypto_prices",
+    "tags": [
+      "crypto",
+      "prices",
+      "coingecko"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "ids": {
+          "type": "string",
+          "description": "Comma-separated CoinGecko coin ids, e.g. bitcoin,solana."
+        },
+        "vs_currencies": {
+          "type": "string",
+          "description": "Comma-separated quote currencies (default usd), e.g. usd,eur."
+        }
+      },
+      "required": [
+        "ids"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "ids": "bitcoin,solana",
+          "vs_currencies": "usd"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://api.coingecko.com/api/v3/simple/price?ids={ids}&vs_currencies={vs_currencies?usd}",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536
+        }
+      }
+    }
+  },
+  {
+    "name": "crypto_trending",
+    "title": "Trending coins",
+    "description": "Coins trending on CoinGecko search over the last 24 hours (top 15), with id, symbol, name and market cap rank.",
+    "category": "crypto_prices",
+    "tags": [
+      "crypto",
+      "trending",
+      "coingecko"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {}
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://api.coingecko.com/api/v3/search/trending",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536,
+          "pick": "/coins"
+        }
+      }
+    }
+  },
+  {
+    "name": "crypto_markets",
+    "title": "Top coins by market cap",
+    "description": "Top coins by market cap from CoinGecko: current price, market cap, 24h volume and 24h change per coin. `limit` 1-100 (default 10); `vs_currency` default usd.",
+    "category": "crypto_prices",
+    "tags": [
+      "crypto",
+      "markets",
+      "coingecko"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "vs_currency": {
+          "type": "string",
+          "description": "Quote currency (default usd)."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Number of coins to return, 1-100 (default 10).",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "vs_currency": "usd",
+          "limit": 10
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://api.coingecko.com/api/v3/coins/markets?vs_currency={vs_currency?usd}&order=market_cap_desc&page=1&sparkline=false",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "query": {
+          "per_page": "{limit?10}"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536
+        }
+      }
+    }
+  },
+  {
+    "name": "crypto_global",
+    "title": "Global crypto stats",
+    "description": "Global crypto market stats from CoinGecko: total market cap and volume by currency, BTC/ETH dominance and active coin count.",
+    "category": "crypto_prices",
+    "tags": [
+      "crypto",
+      "global",
+      "coingecko"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {}
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://api.coingecko.com/api/v3/global",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536,
+          "pick": "/data"
+        }
+      }
+    }
+  },
+  {
+    "name": "coinbase_spot",
+    "title": "Coinbase spot price",
+    "description": "Coinbase spot price for a trading pair like BTC-USD or SOL-USD. Returns {amount, base, currency}; amount is a decimal string.",
+    "category": "crypto_prices",
+    "tags": [
+      "crypto",
+      "prices",
+      "coinbase"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "pair": {
+          "type": "string",
+          "description": "Trading pair as BASE-QUOTE, e.g. SOL-USD.",
+          "pattern": "^[A-Z0-9]+-[A-Z]+$"
+        }
+      },
+      "required": [
+        "pair"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "pair": "SOL-USD"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://api.coinbase.com/v2/prices/{pair}/spot",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536,
+          "pick": "/data"
+        }
+      }
+    }
+  }
+]

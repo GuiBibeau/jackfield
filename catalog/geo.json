@@ -1,0 +1,226 @@
+[
+  {
+    "name": "geo_distance",
+    "title": "Great-circle distance",
+    "description": "Great-circle (haversine) distance between two lat/lon points, in km (default) or mi.",
+    "category": "geo",
+    "tags": [
+      "geo",
+      "distance"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "lat1": {
+          "type": "number",
+          "description": "Latitude of point 1 in decimal degrees (-90 to 90).",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "lon1": {
+          "type": "number",
+          "description": "Longitude of point 1 in decimal degrees (-180 to 180).",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "lat2": {
+          "type": "number",
+          "description": "Latitude of point 2 in decimal degrees (-90 to 90).",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "lon2": {
+          "type": "number",
+          "description": "Longitude of point 2 in decimal degrees (-180 to 180).",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "unit": {
+          "type": "string",
+          "description": "Distance unit: km (default) or mi.",
+          "enum": [
+            "km",
+            "mi"
+          ]
+        }
+      },
+      "required": [
+        "lat1",
+        "lon1",
+        "lat2",
+        "lon2"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "lat1": 47.3769,
+          "lon1": 8.5417,
+          "lat2": 40.7128,
+          "lon2": -74.006,
+          "unit": "km"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "geo_distance"
+    }
+  },
+  {
+    "name": "coord_validate",
+    "title": "Validate coordinates",
+    "description": "Validate a latitude/longitude pair (lat -90..90, lon -180..180) and report the N/S and E/W hemispheres.",
+    "category": "geo",
+    "tags": [
+      "geo",
+      "coordinates",
+      "validate"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "lat": {
+          "type": "number",
+          "description": "Latitude in decimal degrees."
+        },
+        "lon": {
+          "type": "number",
+          "description": "Longitude in decimal degrees."
+        }
+      },
+      "required": [
+        "lat",
+        "lon"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "lat": 47.3769,
+          "lon": 8.5417
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "coord_validate"
+    }
+  },
+  {
+    "name": "geo_geocode",
+    "title": "Geocode place name",
+    "description": "Geocode a free-text place name via OpenStreetMap Nominatim. Returns up to `limit` (default 3, max 10) matches with lat, lon and display_name. Upstream is rate-limited (1 req/s); cache results.",
+    "category": "geo",
+    "tags": [
+      "geo",
+      "geocoding",
+      "osm"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "q": {
+          "type": "string",
+          "description": "Free-text place query, e.g. 'Zermatt, Switzerland'."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Max results to return, 1-10 (default 3).",
+          "minimum": 1,
+          "maximum": 10
+        }
+      },
+      "required": [
+        "q"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "q": "Zermatt, Switzerland"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://nominatim.openstreetmap.org/search?q={q}&format=json&limit={limit?3}",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536
+        }
+      }
+    }
+  },
+  {
+    "name": "geo_reverse_geocode",
+    "title": "Reverse geocode",
+    "description": "Reverse-geocode a lat/lon into the nearest address via OpenStreetMap Nominatim. Coordinates are decimal degrees. Upstream is rate-limited (1 req/s); cache results.",
+    "category": "geo",
+    "tags": [
+      "geo",
+      "geocoding",
+      "osm"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "lat": {
+          "type": "number",
+          "description": "Latitude in decimal degrees (-90 to 90).",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "lon": {
+          "type": "number",
+          "description": "Longitude in decimal degrees (-180 to 180).",
+          "minimum": -180,
+          "maximum": 180
+        }
+      },
+      "required": [
+        "lat",
+        "lon"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "lat": 46.0207,
+          "lon": 7.7491
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://nominatim.openstreetmap.org/reverse?lat={lat}&lon={lon}&format=json",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536
+        }
+      }
+    }
+  }
+]

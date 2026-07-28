@@ -1,0 +1,392 @@
+[
+  {
+    "name": "time_now",
+    "title": "Current time",
+    "description": "Current time in an optional IANA timezone (default UTC). Returns iso, unix, unix_ms, timezone and weekday; optional strftime `format` adds a formatted string.",
+    "category": "time",
+    "tags": [
+      "time",
+      "now"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "timezone": {
+          "type": "string",
+          "description": "IANA timezone name like Europe/Zurich (default UTC)."
+        },
+        "format": {
+          "type": "string",
+          "description": "Optional strftime format, e.g. %Y-%m-%d %H:%M."
+        }
+      },
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "timezone": "America/New_York"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "time_now"
+    }
+  },
+  {
+    "name": "time_convert_tz",
+    "title": "Convert timezone",
+    "description": "Convert an ISO/RFC3339 timestamp between IANA timezones. `from_timezone` defaults to UTC and applies when the input has no offset.",
+    "category": "time",
+    "tags": [
+      "time",
+      "timezone"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "time": {
+          "type": "string",
+          "description": "Timestamp in ISO 8601/RFC3339, e.g. 2026-07-28T14:00:00Z."
+        },
+        "to_timezone": {
+          "type": "string",
+          "description": "Target IANA timezone, e.g. Asia/Tokyo."
+        },
+        "from_timezone": {
+          "type": "string",
+          "description": "Source IANA timezone when the input has no offset (default UTC)."
+        }
+      },
+      "required": [
+        "time",
+        "to_timezone"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "time": "2026-07-28T14:00:00Z",
+          "to_timezone": "Asia/Tokyo"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "time_convert_tz"
+    }
+  },
+  {
+    "name": "time_parse",
+    "title": "Parse date/time",
+    "description": "Parse a date/time string into ISO form. Provide a strftime `format`, or omit it to auto-try RFC3339, RFC2822 and common formats. Returns iso, unix and weekday.",
+    "category": "time",
+    "tags": [
+      "time",
+      "parse"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "string",
+          "description": "Date/time string to parse."
+        },
+        "format": {
+          "type": "string",
+          "description": "Optional strftime format describing the input, e.g. %d/%m/%Y."
+        }
+      },
+      "required": [
+        "input"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "input": "Tue, 28 Jul 2026 14:00:00 GMT"
+        }
+      },
+      {
+        "args": {
+          "input": "28/07/2026",
+          "format": "%d/%m/%Y"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "time_parse"
+    }
+  },
+  {
+    "name": "time_format",
+    "title": "Format timestamp",
+    "description": "Format a timestamp (ISO string, or unix seconds passed as a string) with a strftime pattern, optionally in an IANA timezone. Returns `formatted`.",
+    "category": "time",
+    "tags": [
+      "time",
+      "format"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "time": {
+          "type": "string",
+          "description": "ISO 8601 timestamp, or unix seconds as a string like \"1753711200\"."
+        },
+        "format": {
+          "type": "string",
+          "description": "strftime pattern, e.g. %Y-%m-%d %H:%M:%S."
+        },
+        "timezone": {
+          "type": "string",
+          "description": "Optional IANA timezone for the output (default UTC)."
+        }
+      },
+      "required": [
+        "time",
+        "format"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "time": "2026-07-28T14:00:00Z",
+          "format": "%A %d %B %Y, %H:%M",
+          "timezone": "Europe/Zurich"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "time_format"
+    }
+  },
+  {
+    "name": "time_diff",
+    "title": "Time difference",
+    "description": "Difference between two ISO timestamps as seconds, minutes, hours, days and a human-readable string. Negative values mean `end` is before `start`.",
+    "category": "time",
+    "tags": [
+      "time",
+      "diff"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "string",
+          "description": "Start timestamp, ISO 8601/RFC3339."
+        },
+        "end": {
+          "type": "string",
+          "description": "End timestamp, ISO 8601/RFC3339."
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "start": "2026-07-28T00:00:00Z",
+          "end": "2026-07-30T06:30:00Z"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "time_diff"
+    }
+  },
+  {
+    "name": "time_add",
+    "title": "Add to timestamp",
+    "description": "Add an integer amount of seconds/minutes/hours/days/weeks to an ISO timestamp (negative subtracts). Returns the resulting `iso` timestamp.",
+    "category": "time",
+    "tags": [
+      "time",
+      "arithmetic"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "time": {
+          "type": "string",
+          "description": "Base timestamp, ISO 8601/RFC3339."
+        },
+        "amount": {
+          "type": "integer",
+          "description": "Amount to add; negative to subtract."
+        },
+        "unit": {
+          "type": "string",
+          "description": "Unit for `amount`.",
+          "enum": [
+            "seconds",
+            "minutes",
+            "hours",
+            "days",
+            "weeks"
+          ]
+        }
+      },
+      "required": [
+        "time",
+        "amount",
+        "unit"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "time": "2026-07-28T14:00:00Z",
+          "amount": 90,
+          "unit": "days"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "time_add"
+    }
+  },
+  {
+    "name": "unix_to_iso",
+    "title": "Unix to ISO",
+    "description": "Convert a unix timestamp to ISO 8601 UTC. Accepts seconds or milliseconds (values above 1e12 are treated as ms; the result says which was assumed).",
+    "category": "time",
+    "tags": [
+      "time",
+      "unix",
+      "convert"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number",
+          "description": "Unix timestamp in seconds or milliseconds."
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "value": 1753711200
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "unix_convert",
+      "config": {
+        "op": "to_iso"
+      }
+    }
+  },
+  {
+    "name": "iso_to_unix",
+    "title": "ISO to unix",
+    "description": "Convert an ISO 8601/RFC3339 timestamp to unix seconds.",
+    "category": "time",
+    "tags": [
+      "time",
+      "unix",
+      "convert"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string",
+          "description": "Timestamp in ISO 8601/RFC3339, e.g. 2026-07-28T14:00:00Z."
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "value": "2026-07-28T14:00:00Z"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "unix_convert",
+      "config": {
+        "op": "from_iso"
+      }
+    }
+  },
+  {
+    "name": "week_info",
+    "title": "Calendar week info",
+    "description": "Calendar facts for a date (YYYY-MM-DD): ISO week and week-year, day of year, weekday, is_weekend, days_in_month and is_leap_year.",
+    "category": "time",
+    "tags": [
+      "time",
+      "calendar"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "description": "Date in YYYY-MM-DD form.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      },
+      "required": [
+        "date"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "date": "2026-07-28"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "week_info"
+    }
+  }
+]

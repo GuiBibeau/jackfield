@@ -1,0 +1,394 @@
+[
+  {
+    "name": "wikipedia_summary",
+    "title": "Wikipedia summary",
+    "description": "Summary of an English Wikipedia article by exact title (spaces or underscores, e.g. Alan_Turing). Returns title, description, extract and page metadata. 404 when the title does not exist — search first with wikipedia_search.",
+    "category": "knowledge",
+    "tags": [
+      "knowledge",
+      "wikipedia",
+      "encyclopedia"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Exact article title, e.g. Alan_Turing."
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "title": "Alan_Turing"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://en.wikipedia.org/api/rest_v1/page/summary/{title}",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536
+        }
+      }
+    }
+  },
+  {
+    "name": "wikipedia_search",
+    "title": "Wikipedia search",
+    "description": "Search English Wikipedia pages by free text. Returns up to `limit` (1-25, default 5) matches with title, key and snippet. Follow up with wikipedia_summary.",
+    "category": "knowledge",
+    "tags": [
+      "knowledge",
+      "wikipedia",
+      "search"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "q": {
+          "type": "string",
+          "description": "Search query."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Max results, 1-25 (default 5).",
+          "minimum": 1,
+          "maximum": 25
+        }
+      },
+      "required": [
+        "q"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "q": "solana blockchain",
+          "limit": 5
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://en.wikipedia.org/w/rest.php/v1/search/page?q={q}&limit={limit?5}",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536,
+          "pick": "/pages"
+        }
+      }
+    }
+  },
+  {
+    "name": "dictionary_define",
+    "title": "Dictionary definition",
+    "description": "English dictionary definitions for a single word via dictionaryapi.dev: phonetics and meanings grouped by part of speech, with example sentences. 404 for unknown words.",
+    "category": "knowledge",
+    "tags": [
+      "knowledge",
+      "dictionary",
+      "english"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "word": {
+          "type": "string",
+          "description": "Single English word to define, e.g. patch."
+        }
+      },
+      "required": [
+        "word"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "word": "patch"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://api.dictionaryapi.dev/api/v2/entries/en/{word}",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536
+        }
+      }
+    }
+  },
+  {
+    "name": "book_search",
+    "title": "Search books",
+    "description": "Search books on Open Library by free text (title, author, subject). Returns up to `limit` (default 5) matches with title, author_name, first_publish_year and key.",
+    "category": "knowledge",
+    "tags": [
+      "knowledge",
+      "books",
+      "openlibrary"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "q": {
+          "type": "string",
+          "description": "Free-text book query, e.g. 'the mythical man-month'."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Max results, 1-20 (default 5).",
+          "minimum": 1,
+          "maximum": 20
+        }
+      },
+      "required": [
+        "q"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "q": "the mythical man-month"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://openlibrary.org/search.json?q={q}&limit={limit?5}&fields=title,author_name,first_publish_year,key",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536,
+          "pick": "/docs"
+        }
+      }
+    }
+  },
+  {
+    "name": "book_by_isbn",
+    "title": "Book by ISBN",
+    "description": "Look up a book by ISBN-10 or ISBN-13 on Open Library. Returns title, publish date, publishers, pagination and identifiers. 404 when the ISBN is unknown.",
+    "category": "knowledge",
+    "tags": [
+      "knowledge",
+      "books",
+      "isbn"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "isbn": {
+          "type": "string",
+          "description": "ISBN-10 or ISBN-13, digits only (no dashes)."
+        }
+      },
+      "required": [
+        "isbn"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "isbn": "9780140328721"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://openlibrary.org/isbn/{isbn}.json",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536
+        }
+      }
+    }
+  },
+  {
+    "name": "country_info",
+    "title": "Country facts by name",
+    "description": "Country facts by (possibly partial) name via REST Countries: name, capital, population, currencies, languages, region and flag emoji. Returns an array of matching countries.",
+    "category": "knowledge",
+    "tags": [
+      "knowledge",
+      "countries",
+      "reference"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Country name or fragment, e.g. switzerland."
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "name": "switzerland"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://restcountries.com/v3.1/name/{name}?fields=name,capital,population,currencies,languages,region,flag",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536
+        }
+      }
+    }
+  },
+  {
+    "name": "country_by_code",
+    "title": "Country facts by code",
+    "description": "Country facts by ISO 3166-1 alpha-2 or alpha-3 code (e.g. CH or CHE) via REST Countries: name, capital, population, currencies, languages, region, flag.",
+    "category": "knowledge",
+    "tags": [
+      "knowledge",
+      "countries",
+      "reference"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "ISO 3166-1 alpha-2 or alpha-3 country code, e.g. CH or CHE."
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "code": "CHE"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://restcountries.com/v3.1/alpha/{code}?fields=name,capital,population,currencies,languages,region,flag",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536
+        }
+      }
+    }
+  },
+  {
+    "name": "us_zipcode",
+    "title": "US ZIP code lookup",
+    "description": "Resolve a 5-digit US ZIP code to place name, state and latitude/longitude via Zippopotam. 404 for unknown ZIPs.",
+    "category": "knowledge",
+    "tags": [
+      "knowledge",
+      "zipcode",
+      "usa"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "zip": {
+          "type": "string",
+          "description": "5-digit US ZIP code.",
+          "pattern": "^\\d{5}$"
+        }
+      },
+      "required": [
+        "zip"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "zip": "90210"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://api.zippopotam.us/us/{zip}",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536
+        }
+      }
+    }
+  }
+]

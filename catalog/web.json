@@ -1,0 +1,296 @@
+[
+  {
+    "name": "web_fetch",
+    "title": "Fetch web page",
+    "description": "Fetch a public HTTP(S) URL and return status, content_type, page title and HTML-stripped text (default 65536 bytes, max 131072) plus final_url after redirects. Private and internal addresses are blocked.",
+    "category": "web",
+    "tags": [
+      "web",
+      "http",
+      "fetch",
+      "scrape"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 15000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "Absolute http(s) URL to fetch."
+        },
+        "max_bytes": {
+          "type": "integer",
+          "description": "Max bytes of extracted text to return (default 65536, max 131072).",
+          "minimum": 1,
+          "maximum": 131072
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "url": "https://example.com"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "web_fetch"
+    }
+  },
+  {
+    "name": "http_check",
+    "title": "HTTP health check",
+    "description": "Check whether a URL responds: HEAD with GET fallback, returning status, ok, latency_ms and key response headers. Private and internal addresses are blocked.",
+    "category": "web",
+    "tags": [
+      "web",
+      "http",
+      "monitor"
+    ],
+    "price_credits": 2,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "Absolute http(s) URL to check."
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "url": "https://example.com"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "http_check"
+    }
+  },
+  {
+    "name": "url_parse",
+    "title": "Parse URL",
+    "description": "Parse a URL into scheme, host, port, path, query parameters (as an object) and fragment.",
+    "category": "web",
+    "tags": [
+      "web",
+      "url",
+      "parse"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "URL to parse."
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "url": "https://api.jackfield.dev/v1/tools?q=solana&limit=5#top"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "url_parse"
+    }
+  },
+  {
+    "name": "url_build",
+    "title": "Build URL",
+    "description": "Build a URL from a base, an optional path and an optional query object; query values are percent-encoded. Returns `url`.",
+    "category": "web",
+    "tags": [
+      "web",
+      "url",
+      "build"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "base": {
+          "type": "string",
+          "description": "Base URL, e.g. https://api.example.com."
+        },
+        "path": {
+          "type": "string",
+          "description": "Optional path to append, e.g. /v1/tools."
+        },
+        "query": {
+          "type": "object",
+          "description": "Optional query parameters as key-value pairs."
+        }
+      },
+      "required": [
+        "base"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "base": "https://api.jackfield.dev",
+          "path": "/v1/tools",
+          "query": {
+            "q": "solana",
+            "limit": "5"
+          }
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "url_build"
+    }
+  },
+  {
+    "name": "html_to_text",
+    "title": "HTML to text",
+    "description": "Strip HTML to plain text: tags removed, entities decoded, script and style contents dropped.",
+    "category": "web",
+    "tags": [
+      "web",
+      "html",
+      "convert"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "html": {
+          "type": "string",
+          "description": "HTML source to convert."
+        }
+      },
+      "required": [
+        "html"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "html": "<h1>jackfield</h1><p>Jack in <b>once</b>.</p><script>ignored()</script>"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "html_to_text"
+    }
+  },
+  {
+    "name": "html_extract_links",
+    "title": "Extract links",
+    "description": "Extract up to 500 anchor links (href + link text) from HTML. Optional `base_url` resolves relative hrefs to absolute URLs.",
+    "category": "web",
+    "tags": [
+      "web",
+      "html",
+      "links"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "html": {
+          "type": "string",
+          "description": "HTML source to scan for <a href> links."
+        },
+        "base_url": {
+          "type": "string",
+          "description": "Optional base URL used to resolve relative hrefs."
+        }
+      },
+      "required": [
+        "html"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "html": "<a href=\"/docs\">Docs</a> <a href=\"https://x402.org\">x402</a>",
+          "base_url": "https://jackfield.dev"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "html_extract_links"
+    }
+  },
+  {
+    "name": "robots_check",
+    "title": "robots.txt check",
+    "description": "Evaluate robots.txt rules offline: pass the robots.txt CONTENT (not a URL), a path, and optionally a user-agent. Returns `allowed` (bool).",
+    "category": "web",
+    "tags": [
+      "web",
+      "robots",
+      "crawl"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "robots_txt": {
+          "type": "string",
+          "description": "Full text content of a robots.txt file."
+        },
+        "path": {
+          "type": "string",
+          "description": "Path to test, e.g. /admin."
+        },
+        "user_agent": {
+          "type": "string",
+          "description": "User-agent token to match (default *)."
+        }
+      },
+      "required": [
+        "robots_txt",
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "robots_txt": "User-agent: *\nDisallow: /admin\n",
+          "path": "/admin"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "robots_check"
+    }
+  }
+]

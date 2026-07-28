@@ -1,0 +1,569 @@
+[
+  {
+    "name": "json_query",
+    "title": "Query JSON",
+    "description": "Extract a value from JSON with an RFC 6901 JSON pointer (e.g. /users/0/name). `json` may be an object/array or a JSON string; `pointer` \"\" returns the whole document.",
+    "category": "json_data",
+    "tags": [
+      "json",
+      "query"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "json": {
+          "type": [
+            "string",
+            "object",
+            "array"
+          ],
+          "description": "JSON value, or a string containing JSON."
+        },
+        "pointer": {
+          "type": "string",
+          "description": "RFC 6901 JSON pointer, e.g. /users/0/name."
+        }
+      },
+      "required": [
+        "json",
+        "pointer"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "json": {
+            "users": [
+              {
+                "name": "ada"
+              }
+            ]
+          },
+          "pointer": "/users/0/name"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "json_query"
+    }
+  },
+  {
+    "name": "json_pretty",
+    "title": "Pretty-print JSON",
+    "description": "Pretty-print JSON with indentation. Accepts an object/array or a JSON string; returns the formatted JSON string.",
+    "category": "json_data",
+    "tags": [
+      "json",
+      "format"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "json": {
+          "type": [
+            "string",
+            "object",
+            "array"
+          ],
+          "description": "JSON value, or a string containing JSON."
+        }
+      },
+      "required": [
+        "json"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "json": "{\"a\":1,\"b\":[2,3]}"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "json_format",
+      "config": {
+        "style": "pretty"
+      }
+    }
+  },
+  {
+    "name": "json_minify",
+    "title": "Minify JSON",
+    "description": "Minify JSON to a single line with no insignificant whitespace. Accepts an object/array or a JSON string.",
+    "category": "json_data",
+    "tags": [
+      "json",
+      "format"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "json": {
+          "type": [
+            "string",
+            "object",
+            "array"
+          ],
+          "description": "JSON value, or a string containing JSON."
+        }
+      },
+      "required": [
+        "json"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "json": "{\n  \"a\": 1,\n  \"b\": [2, 3]\n}"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "json_format",
+      "config": {
+        "style": "minify"
+      }
+    }
+  },
+  {
+    "name": "json_merge",
+    "title": "JSON merge-patch",
+    "description": "Apply an RFC 7386 JSON merge-patch: keys in `patch` overwrite `base`, null values delete keys. Returns the merged `result`.",
+    "category": "json_data",
+    "tags": [
+      "json",
+      "merge"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "base": {
+          "type": "object",
+          "description": "Base JSON object."
+        },
+        "patch": {
+          "type": "object",
+          "description": "Merge-patch to apply; null values delete keys."
+        }
+      },
+      "required": [
+        "base",
+        "patch"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "base": {
+            "a": 1,
+            "b": 2
+          },
+          "patch": {
+            "b": null,
+            "c": 3
+          }
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "json_merge"
+    }
+  },
+  {
+    "name": "json_diff",
+    "title": "Diff JSON",
+    "description": "Compare two JSON values structurally. Returns `equal` (bool) and up to 200 diffs, each with path, left and right values.",
+    "category": "json_data",
+    "tags": [
+      "json",
+      "diff"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "left": {
+          "description": "Left JSON value (any type)."
+        },
+        "right": {
+          "description": "Right JSON value (any type)."
+        }
+      },
+      "required": [
+        "left",
+        "right"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "left": {
+            "a": 1,
+            "b": 2
+          },
+          "right": {
+            "a": 1,
+            "b": 3
+          }
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "json_diff"
+    }
+  },
+  {
+    "name": "json_flatten",
+    "title": "Flatten JSON",
+    "description": "Flatten nested JSON into a single-level object with delimiter-joined keys (default '.'), e.g. {\"a\":{\"b\":1}} -> {\"a.b\":1}.",
+    "category": "json_data",
+    "tags": [
+      "json",
+      "flatten"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "json": {
+          "type": [
+            "string",
+            "object",
+            "array"
+          ],
+          "description": "JSON value, or a string containing JSON."
+        },
+        "delimiter": {
+          "type": "string",
+          "description": "Key-path delimiter (default '.')."
+        }
+      },
+      "required": [
+        "json"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "json": {
+            "a": {
+              "b": 1,
+              "c": [
+                2,
+                3
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "json_flatten"
+    }
+  },
+  {
+    "name": "json_schema_validate",
+    "title": "Validate against JSON Schema",
+    "description": "Validate a JSON value against a JSON Schema (draft 2020-12). Returns `valid` plus an `errors` array of {path, message}.",
+    "category": "json_data",
+    "tags": [
+      "json",
+      "schema",
+      "validate"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "json": {
+          "description": "JSON value to validate (any type)."
+        },
+        "schema": {
+          "type": "object",
+          "description": "JSON Schema (draft 2020-12) to validate against."
+        }
+      },
+      "required": [
+        "json",
+        "schema"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "json": {
+            "age": "forty"
+          },
+          "schema": {
+            "type": "object",
+            "properties": {
+              "age": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "json_schema_validate"
+    }
+  },
+  {
+    "name": "json_keys",
+    "title": "List JSON keys",
+    "description": "List the keys of a JSON object, or of the value at an optional RFC 6901 pointer. Returns `keys` and the value's `type`.",
+    "category": "json_data",
+    "tags": [
+      "json",
+      "inspect"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "json": {
+          "type": [
+            "string",
+            "object",
+            "array"
+          ],
+          "description": "JSON value, or a string containing JSON."
+        },
+        "pointer": {
+          "type": "string",
+          "description": "Optional RFC 6901 pointer to the object to inspect."
+        }
+      },
+      "required": [
+        "json"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "json": {
+            "a": 1,
+            "b": {
+              "c": 2
+            }
+          },
+          "pointer": "/b"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "json_keys"
+    }
+  },
+  {
+    "name": "json_to_csv",
+    "title": "JSON to CSV",
+    "description": "Convert an array of flat JSON objects to CSV. Headers are the union of keys; optional custom delimiter. Returns `csv` and `rows`.",
+    "category": "json_data",
+    "tags": [
+      "json",
+      "csv",
+      "convert"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "json": {
+          "type": "array",
+          "description": "Array of flat JSON objects (one per row).",
+          "items": {
+            "type": "object"
+          }
+        },
+        "delimiter": {
+          "type": "string",
+          "description": "Field delimiter (default ',')."
+        }
+      },
+      "required": [
+        "json"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "json": [
+            {
+              "tool": "web_fetch",
+              "price": 5
+            },
+            {
+              "tool": "hash_sha256",
+              "price": 1
+            }
+          ]
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "json_to_csv"
+    }
+  },
+  {
+    "name": "csv_to_json",
+    "title": "CSV to JSON",
+    "description": "Parse CSV into an array of JSON objects (first row = headers by default; set headers=false to get arrays). Caps at 10000 rows.",
+    "category": "json_data",
+    "tags": [
+      "csv",
+      "json",
+      "convert"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "csv": {
+          "type": "string",
+          "description": "CSV text to parse."
+        },
+        "delimiter": {
+          "type": "string",
+          "description": "Field delimiter (default ',')."
+        },
+        "headers": {
+          "type": "boolean",
+          "description": "Treat the first row as headers (default true)."
+        }
+      },
+      "required": [
+        "csv"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "csv": "tool,price\nweb_fetch,5\nhash_sha256,1"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "csv_to_json"
+    }
+  },
+  {
+    "name": "yaml_to_json",
+    "title": "YAML to JSON",
+    "description": "Convert a YAML document to JSON. Returns the parsed value in `json`.",
+    "category": "json_data",
+    "tags": [
+      "yaml",
+      "json",
+      "convert"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "yaml": {
+          "type": "string",
+          "description": "YAML document text."
+        }
+      },
+      "required": [
+        "yaml"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "yaml": "name: jackfield\ntools:\n  - web_fetch\n  - hash_sha256"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "yaml_to_json"
+    }
+  },
+  {
+    "name": "json_to_yaml",
+    "title": "JSON to YAML",
+    "description": "Convert JSON to a YAML document string. Accepts an object/array or a JSON string.",
+    "category": "json_data",
+    "tags": [
+      "json",
+      "yaml",
+      "convert"
+    ],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "json": {
+          "type": [
+            "string",
+            "object",
+            "array"
+          ],
+          "description": "JSON value, or a string containing JSON."
+        }
+      },
+      "required": [
+        "json"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "json": {
+            "name": "jackfield",
+            "tools": [
+              "web_fetch",
+              "hash_sha256"
+            ]
+          }
+        }
+      }
+    ],
+    "executor": {
+      "kind": "builtin",
+      "handler": "json_to_yaml"
+    }
+  }
+]

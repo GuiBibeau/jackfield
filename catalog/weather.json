@@ -1,0 +1,234 @@
+[
+  {
+    "name": "weather_current",
+    "title": "Current weather",
+    "description": "Current weather for a lat/lon via Open-Meteo (no key): temperature (°C), windspeed (km/h), winddirection (°), WMO weathercode and observation time.",
+    "category": "weather",
+    "tags": [
+      "weather",
+      "current",
+      "open-meteo"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "latitude": {
+          "type": "number",
+          "description": "Latitude in decimal degrees (-90 to 90).",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": "number",
+          "description": "Longitude in decimal degrees (-180 to 180).",
+          "minimum": -180,
+          "maximum": 180
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "latitude": 47.3769,
+          "longitude": 8.5417
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://api.open-meteo.com/v1/forecast?latitude={latitude}&longitude={longitude}&current_weather=true",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536,
+          "pick": "/current_weather"
+        }
+      }
+    }
+  },
+  {
+    "name": "weather_forecast",
+    "title": "Daily forecast",
+    "description": "Daily forecast for 1-16 days (default 7) via Open-Meteo: min/max temperature (°C), precipitation sum (mm) and WMO weather codes, in the location's local timezone.",
+    "category": "weather",
+    "tags": [
+      "weather",
+      "forecast",
+      "open-meteo"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "latitude": {
+          "type": "number",
+          "description": "Latitude in decimal degrees (-90 to 90).",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": "number",
+          "description": "Longitude in decimal degrees (-180 to 180).",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "days": {
+          "type": "integer",
+          "description": "Forecast length in days, 1-16 (default 7).",
+          "minimum": 1,
+          "maximum": 16
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "latitude": 40.7128,
+          "longitude": -74.006,
+          "days": 5
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://api.open-meteo.com/v1/forecast?latitude={latitude}&longitude={longitude}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code&timezone=auto",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "query": {
+          "forecast_days": "{days?7}"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536,
+          "pick": "/daily"
+        }
+      }
+    }
+  },
+  {
+    "name": "weather_air_quality",
+    "title": "Air quality",
+    "description": "Current air quality for a lat/lon via Open-Meteo: European AQI plus PM10, PM2.5, ozone and NO2 in µg/m³.",
+    "category": "weather",
+    "tags": [
+      "weather",
+      "air-quality",
+      "open-meteo"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "latitude": {
+          "type": "number",
+          "description": "Latitude in decimal degrees (-90 to 90).",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": "number",
+          "description": "Longitude in decimal degrees (-180 to 180).",
+          "minimum": -180,
+          "maximum": 180
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "latitude": 48.8566,
+          "longitude": 2.3522
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://air-quality-api.open-meteo.com/v1/air-quality?latitude={latitude}&longitude={longitude}&current=european_aqi,pm10,pm2_5,ozone,nitrogen_dioxide",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536,
+          "pick": "/current"
+        }
+      }
+    }
+  },
+  {
+    "name": "geocode_city",
+    "title": "City to coordinates",
+    "description": "Find coordinates for a city name via Open-Meteo geocoding. Returns up to 5 matches with name, country, latitude, longitude, timezone and population. Run this before the weather tools when you only have a place name.",
+    "category": "weather",
+    "tags": [
+      "weather",
+      "geocoding",
+      "open-meteo"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "city": {
+          "type": "string",
+          "description": "City or place name, e.g. Zurich."
+        }
+      },
+      "required": [
+        "city"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "city": "Zurich"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://geocoding-api.open-meteo.com/v1/search?name={city}&count=5",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536,
+          "pick": "/results"
+        }
+      }
+    }
+  }
+]

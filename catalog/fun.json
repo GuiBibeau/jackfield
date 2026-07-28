@@ -1,0 +1,183 @@
+[
+  {
+    "name": "xkcd_current",
+    "title": "Latest xkcd",
+    "description": "The latest xkcd comic: num, title, alt text and img URL.",
+    "category": "fun",
+    "tags": [
+      "fun",
+      "xkcd",
+      "comics"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {}
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://xkcd.com/info.0.json",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536
+        }
+      }
+    }
+  },
+  {
+    "name": "xkcd_comic",
+    "title": "xkcd by number",
+    "description": "A specific xkcd comic by number (1 up to the current one): num, title, alt text and img URL. 404 for numbers not yet published.",
+    "category": "fun",
+    "tags": [
+      "fun",
+      "xkcd",
+      "comics"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "number": {
+          "type": "integer",
+          "description": "Comic number, starting at 1.",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "number"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "number": 927
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://xkcd.com/{number}/info.0.json",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536
+        }
+      }
+    }
+  },
+  {
+    "name": "ip_geolocate",
+    "title": "IP geolocation",
+    "description": "Geolocate a public IPv4/IPv6 address via ipapi.co: city, region, country, latitude/longitude, org/ASN and timezone. Upstream free tier is about 1000 lookups/day.",
+    "category": "fun",
+    "tags": [
+      "fun",
+      "ip",
+      "geolocation"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "ip": {
+          "type": "string",
+          "description": "Public IPv4 or IPv6 address, e.g. 8.8.8.8."
+        }
+      },
+      "required": [
+        "ip"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "ip": "8.8.8.8"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://ipapi.co/{ip}/json/",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536
+        }
+      }
+    }
+  },
+  {
+    "name": "food_barcode",
+    "title": "Food by barcode",
+    "description": "Look up a food product by EAN/UPC barcode in Open Food Facts: product_name, brands, nutriscore_grade and ingredients_text.",
+    "category": "fun",
+    "tags": [
+      "fun",
+      "food",
+      "barcode"
+    ],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "barcode": {
+          "type": "string",
+          "description": "EAN-13 or UPC barcode digits, e.g. 3017620422003.",
+          "pattern": "^\\d{6,14}$"
+        }
+      },
+      "required": [
+        "barcode"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "args": {
+          "barcode": "3017620422003"
+        }
+      }
+    ],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://world.openfoodfacts.org/api/v2/product/{barcode}?fields=product_name,brands,nutriscore_grade,ingredients_text",
+        "headers": {
+          "User-Agent": "jackfield/0.1 (tool-gateway)"
+        },
+        "body": null,
+        "response": {
+          "max_bytes": 65536,
+          "pick": "/product"
+        }
+      }
+    }
+  }
+]

@@ -114,8 +114,16 @@ then insert ledger row in the same transaction; if 0 rows updated -> 402.
   RFC1918, link-local, CGNAT, ULA/multicast; max 3 redirects, re-check each hop; response cap
   512 KiB; connect timeout 5 s. Builtins that take arbitrary URLs (web.fetch, net.http_check)
   use the same guard. `JF_ALLOW_PRIVATE=1` disables the private-range denial for local dev ONLY.
-- **Tier 2 (wasm):** future work — trait/enum slot exists (`Executor::Wasm` variant returns
-  `unimplemented` error with a clear message); documented in README as the third-party-tool path.
+- **Tier 2 (microvm, roadmap — decided 2026-07-28):** Firecracker microVMs for untrusted-compute
+  tools (`run_python`, `run_node`, shell, headless browser, ffmpeg). Hardware-virt boundary
+  (KVM/AMD-V), ~125 ms cold boot / ms-level snapshot-restore, ~5 MB VMM overhead; warm pool,
+  VM destroyed after every call; per-VM TAP + default-deny nftables egress (SSRF policy at L3).
+  Manifest shape reserved: `"executor": {"kind": "microvm", "config": {"image": "python3.12",
+  "entry": "...", "vcpus": 1, "mem_mib": 256}}` — the enum variant exists and returns a clear
+  `execution_error` ("microvm tier not yet enabled on this host") until the FC worker pool ships.
+  Deployment note: this tier requires KVM-capable (bare-metal) worker hosts; the gateway itself
+  still runs anywhere. wasm was considered and demoted: only reconsider if a third-party
+  plugin marketplace needs lightweight author-uploaded compute.
 
 ## Observability
 
