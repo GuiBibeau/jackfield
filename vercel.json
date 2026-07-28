@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel/v1",
+  "buildCommand": null,
+  "outputDirectory": "portal",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    { "source": "/api/:path*", "destination": "https://jackfield.fly.dev/v1/:path*", "permanent": false }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" }
+      ]
+    }
+  ]
+}

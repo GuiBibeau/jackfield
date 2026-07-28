@@ -1,0 +1,23 @@
+# jackfield gateway — Fly.io deployment
+# fly launch / fly deploy
+
+app = "jackfield"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[http_service]
+  internal_port = 8402
+  force_https = true
+  auto_stop_machines = true
+  auto_start_machines = true
+  min_machines_running = 0
+
+# Scale to zero when idle — the gateway is stateless.
+# Postgres is managed separately (Fly Postgres or external).
+# Set secrets via: fly secrets set JF_DATABASE_URL=... JF_DEV_MODE=0 JF_ADMIN_TOKEN=... JF_PAYTO=...
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
