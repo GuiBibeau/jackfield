@@ -1,0 +1,19 @@
+# jackfield-piston — self-hosted Piston RCE engine.
+# Code execution sandbox for run_python, run_javascript, run_bash tools.
+
+app = "jackfield-piston"
+primary_region = "iad"
+
+[build]
+  dockerfile = "piston/Dockerfile"
+
+[http_service]
+  internal_port = 2000
+  force_https = true
+  auto_stop_machines = true
+  auto_start_machines = true
+  min_machines_running = 0
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

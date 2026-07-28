@@ -9,7 +9,7 @@
 
 A jackfield is a patchbay: a machined rack panel that is literally a field of jacks,
 where one cable patches any source to any destination. This one is for AI agents.
-One HTTPS jack in front — REST or MCP — and 170+ tools routed behind the panel:
+One HTTPS jack in front — REST or MCP — and 120+ tools routed behind the panel:
 web fetch, Solana RPC, market data, text, crypto, time, JSON, and more. Every
 invocation logged, metered, and sandboxed.
 
@@ -103,30 +103,29 @@ resolve tool → authn (Bearer key | X-PAYMENT | anonymous)
 Tools are declarative JSON manifests in `catalog/*.json`: name, description,
 price, timeout, a strict JSON Schema for arguments, and an executor. The server
 validates every manifest at boot; `--validate` checks the whole catalog and
-exits 1 listing every problem. 170+ tools ship across these categories:
+exits 1 listing every problem. 120+ tools ship across these categories:
 
 | category | tools | examples |
 |---|---|---|
 | solana | 27+ | `solana_get_balance`, `solana_get_transaction`, `solana_get_epoch_info` |
-| encoding | 14 | base64, hex, url, html, base58, `jwt_decode` |
-| text | 12+ | `text_uppercase`, regex ops, diff, templates |
-| json_data | 12 | query, merge-patch, diff, schema validate, csv↔json, yaml↔json |
+| code | 3 | `run_python`, `run_javascript`, `run_bash` (sandboxed via Piston) |
+| encoding | 3 | base58, `jwt_decode` |
+| text | 7 | regex ops, diff, templates, stats |
+| json_data | 8 | query, merge-patch, diff, schema validate, csv↔json, yaml↔json |
 | crypto | 11 | sha/hmac digests, ed25519 keygen/sign/verify |
 | dev_data | 10 | GitHub repos/users, npm, PyPI, crates.io, Hacker News |
-| math | 9 | safe expression eval, stats, base conversion |
-| time | 9 | timezone convert, parse/format, `cron_explain` |
-| dev | 9 | color convert, semver, `qr_generate`, markdown→html |
-| units | 8 | length, mass, temperature, data, duration, speed, area, volume |
-| knowledge | 8 | Wikipedia, dictionary, Open Library, REST Countries |
+| time | 5 | timezone convert, parse/format, time diff/add |
+| dev | 6 | semver, `qr_generate`, markdown→html, `cron_explain` |
 | web | 7 | `web_fetch`, `http_check`, URL parse/build, link extraction |
-| random | 7 | numbers, passwords, `dice_roll`, shuffle |
+| random | 2 | passwords, crypto bytes |
 | crypto_prices | 5 | CoinGecko prices/trending/markets, Coinbase spot |
-| network | 4 | DNS lookup, CIDR calc, IP validate |
+| knowledge | 8 | Wikipedia, dictionary, Open Library, REST Countries |
+| network | 2 | DNS lookup, CIDR calc |
 | weather | 4 | Open-Meteo forecast, air quality, geocoding |
 | geo | 4 | haversine distance, Nominatim geocode/reverse |
 | fun | 4 | xkcd, IP lookup, Open Food Facts |
 | finance | 3 | Frankfurter FX rates, convert, historical |
-| identifiers | 4 | UUID v4/v7, nanoid, human slugs |
+| math | 2 | safe expression eval, stats |
 
 Discovery is self-describing: `GET /v1/tools?q=weather`, `GET /v1/categories`,
 `GET /v1/tools/{name}` for the full schema and examples, and `GET /openapi.json`
