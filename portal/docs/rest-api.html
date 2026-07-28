@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rest api — jackfield docs</title>
+<meta name="description" content="jackfield REST API v1 reference: envelopes, error codes, auth, rate limits, and every endpoint with request and response examples.">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/assets/style.css">
+<script defer src="/assets/app.js"></script>
+</head>
+<body data-page="docs">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/" aria-label="jackfield home">
+      <svg class="mark" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="3.5"><circle cx="32" cy="20" r="6.5"/><circle cx="50" cy="20" r="6.5"/><circle cx="14" cy="44" r="6.5"/><circle cx="32" cy="44" r="6.5"/></g><path d="M14 20C14 38 50 26 50 44" stroke="#FF6A1A" stroke-width="4.5" stroke-linecap="round"/><circle cx="14" cy="20" r="7" fill="#FF6A1A"/><circle cx="14" cy="20" r="2.5" fill="#0B0E12"/><circle cx="50" cy="44" r="7" fill="#FF6A1A"/><circle cx="50" cy="44" r="2.5" fill="#0B0E12"/></svg>
+      <span class="wordmark">jackfield</span>
+    </a>
+    <nav class="primary-nav" aria-label="Primary">
+      <a href="/catalog/">catalog</a>
+      <a href="/console/">console</a>
+      <a href="/docs/" aria-current="page">docs</a>
+      <a href="https://github.com/jackfield-dev/jackfield" rel="noopener">github</a>
+    </nav>
+  </div>
+</header>
+
+<div class="docs-layout wrap">
+  <aside class="docs-nav">
+    <nav aria-label="Documentation">
+      <span class="panel-label">docs</span>
+      <ul>
+        <li><a href="/docs/">overview</a></li>
+        <li><a href="/docs/quickstart.html">quickstart</a></li>
+        <li><a href="/docs/rest-api.html" aria-current="page">rest api</a></li>
+        <li><a href="/docs/mcp.html">mcp</a></li>
+        <li><a href="/docs/x402.html">x402 payments</a></li>
+        <li><a href="/docs/self-hosting.html">self-hosting</a></li>
+      </ul>
+    </nav>
+  </aside>
+
+  <main id="main" class="docs-content">
+    <h1>REST API — v1.</h1>
+    <p class="lead">All bodies are JSON. All responses carry <code>X-Request-Id</code>. Times are RFC3339 UTC. Money is integer microcredits: 1 credit = 1,000,000 µcr; 1 USDC buys 10,000 credits.</p>
+
+    <nav class="toc" aria-label="On this page">
+      <span class="panel-label">on this page</span>
+      <ul>
+        <li><a href="#envelopes">envelopes &amp; errors</a></li>
+        <li><a href="#auth">auth</a></li>
+        <li><a href="#rate-limits">rate limits</a></li>
+        <li><a href="#health">GET /v1/health</a></li>
+        <li><a href="#tools-list">GET /v1/tools</a></li>
+        <li><a href="#tools-get">GET /v1/tools/{name}</a></li>
+        <li><a href="#categories">GET /v1/categories</a></li>
+        <li><a href="#invoke">POST /v1/tools/{name}/invoke</a></li>
+        <li><a href="#keys">POST /v1/keys</a></li>
+        <li><a href="#keys-me">GET /v1/keys/me</a></li>
+        <li><a href="#topup">POST /v1/credits/topup</a></li>
+        <li><a href="#usage">GET /v1/usage</a></li>
+        <li><a href="#timeseries">GET /v1/usage/timeseries</a></li>
+        <li><a href="#admin">GET /v1/admin/stats</a></li>
+        <li><a href="#openapi">GET /openapi.json</a></li>
+        <li><a href="#metrics">GET /metrics</a></li>
+      </ul>
+    </nav>
+
+    <h2 id="envelopes">Envelopes &amp; error codes</h2>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>success (invoke)</span></figcaption>
+      <pre><code>{
+  "ok": true,
+  "result": &lt;any JSON&gt;,
+  "usage": {
+    "credits": 1,
+    "credits_micro": 1000000,
+    "latency_ms": 2,
+    "request_id": "018f3c2b-…"
+  }
+}</code></pre>
+    </figure>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>error (everywhere)</span></figcaption>
+      <pre><code>{
+  "ok": false,
+  "error": {
+    "code": "invalid_args",
+    "message": "…human-readable…",
+    "details": &lt;any JSON or null&gt;
+  }
+}</code></pre>
+    </figure>
+    <div class="table-scroll">
+      <table class="data">
+        <thead><tr><th scope="col">code</th><th scope="col">meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>invalid_args</code></td><td>Args failed the tool's JSON Schema. <code>details.errors</code> lists every violation with its path.</td></tr>
+          <tr><td><code>unknown_tool</code></td><td>No tool by that name.</td></tr>
+          <tr><td><code>unauthorized</code></td><td>Malformed or unknown API key.</td></tr>
+          <tr><td><code>payment_required</code></td><td>No key and no valid payment attached.</td></tr>
+          <tr><td><code>insufficient_credits</code></td><td>Key valid; balance below the tool's price.</td></tr>
+          <tr><td><code>rate_limited</code></td><td>Token bucket empty. Comes with <code>Retry-After</code>.</td></tr>
+          <tr><td><code>timeout</code></td><td>Execution exceeded the manifest's <code>timeout_ms</code>.</td></tr>
+          <tr><td><code>upstream_error</code></td><td>The tool ran; the upstream said no. <code>details.upstream_status</code> when applicable.</td></tr>
+          <tr><td><code>execution_error</code></td><td>The tool itself failed.</td></tr>
+          <tr><td><code>payload_too_large</code></td><td>Request body over the 64 KiB cap.</td></tr>
+          <tr><td><code>internal</code></td><td>Our fault.</td></tr>
+          <tr><td><code>not_found</code></td><td>No such resource.</td></tr>
+          <tr><td><code>bad_request</code></td><td>Malformed request.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="auth">Auth</h2>
+    <ul>
+      <li><code>Authorization: Bearer jf_sk_…</code> — prepaid key.</li>
+      <li><code>X-PAYMENT: &lt;base64 x402 payload&gt;</code> — pay-per-call, no account. Accepted on invoke and topup only. See <a href="/docs/x402.html">x402</a>.</li>
+      <li>Public, no auth: health, tools list/get, categories, openapi, metrics, docs/portal — and key creation while in dev mode.</li>
+    </ul>
+
+    <h2 id="rate-limits">Rate limits</h2>
+    <div class="table-scroll">
+      <table class="data">
+        <thead><tr><th scope="col">caller</th><th scope="col" class="num">sustained</th><th scope="col" class="num">burst</th></tr></thead>
+        <tbody>
+          <tr><td>per key</td><td class="num mono">20 req/s</td><td class="num mono">60</td></tr>
+          <tr><td>anonymous, per IP</td><td class="num mono">5 req/s</td><td class="num mono">20</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Over the limit: <code>429</code> with <code>Retry-After: 1</code>.</p>
+
+    <h2 id="health"><span class="endpoint-title"><span class="method method-get">GET</span><code>/v1/health</code></span></h2>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>200 response</span></figcaption>
+      <pre><code>{ "ok": true, "status": "ok", "version": "0.1.0", "tools": 132, "uptime_s": 4242 }</code></pre>
+    </figure>
+
+    <h2 id="tools-list"><span class="endpoint-title"><span class="method method-get">GET</span><code>/v1/tools</code></span></h2>
+    <p>Query params: <code>q</code> (case-insensitive substring over name/title/description/tags), <code>category</code>, <code>limit</code> (default and max 500), <code>offset</code>.</p>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>request</span></figcaption>
+      <pre><code>curl -s 'https://api.jackfield.dev/v1/tools?q=weather&amp;limit=2'</code></pre>
+    </figure>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>200 response</span></figcaption>
+      <pre><code>{
+  "ok": true,
+  "total": 132,
+  "tools": [
+    {
+      "name": "weather_current",
+      "title": "Current weather",
+      "description": "Current conditions for a lat/lon via open-meteo.",
+      "category": "weather",
+      "price_credits": 5,
+      "tags": ["weather", "http"]
+    },
+    { "…": "…" }
+  ]
+}</code></pre>
+    </figure>
+
+    <h2 id="tools-get"><span class="endpoint-title"><span class="method method-get">GET</span><code>/v1/tools/{name}</code></span></h2>
+    <p>Everything in the summary plus <code>params_schema</code>, <code>examples</code>, <code>timeout_ms</code>, and <code>executor_kind</code> (<code>"builtin"</code> or <code>"http"</code>). Unknown name → 404 <code>unknown_tool</code>.</p>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>200 response</span></figcaption>
+      <pre><code>{
+  "ok": true,
+  "tool": {
+    "name": "text_uppercase",
+    "title": "Uppercase text",
+    "description": "Convert text to UPPERCASE.",
+    "category": "text",
+    "price_credits": 1,
+    "tags": ["text", "transform"],
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "text": { "type": "string", "description": "Input text" }
+      },
+      "required": ["text"],
+      "additionalProperties": false
+    },
+    "examples": [ { "args": { "text": "hello" } } ],
+    "timeout_ms": 5000,
+    "executor_kind": "builtin"
+  }
+}</code></pre>
+    </figure>
+
+    <h2 id="categories"><span class="endpoint-title"><span class="method method-get">GET</span><code>/v1/categories</code></span></h2>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>200 response</span></figcaption>
+      <pre><code>{
+  "ok": true,
+  "categories": [
+    { "name": "crypto", "count": 10 },
+    { "name": "encoding", "count": 14 },
+    { "name": "text", "count": 12 }
+  ]
+}</code></pre>
+    </figure>
+    <p>Sorted by name.</p>
+
+    <h2 id="invoke"><span class="endpoint-title"><span class="method method-post">POST</span><code>/v1/tools/{name}/invoke</code></span></h2>
+    <p>Request body: <code>{"args": { … }}</code>, limit 64 KiB. Success returns the envelope above with headers <code>X-Credits-Charged</code> (microcredits) and, when paid via x402, <code>X-PAYMENT-RESPONSE</code> (base64 settle receipt).</p>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>request</span></figcaption>
+      <pre><code>curl -s https://api.jackfield.dev/v1/tools/text_uppercase/invoke \
+  -H 'Authorization: Bearer jf_sk_…' \
+  -H 'Content-Type: application/json' \
+  -d '{"args":{"text":"hello"}}'</code></pre>
+    </figure>
+    <div class="table-scroll">
+      <table class="data">
+        <thead><tr><th scope="col">status</th><th scope="col">code</th><th scope="col">notes</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">200</td><td>—</td><td>Success envelope.</td></tr>
+          <tr><td class="mono">400</td><td><code>invalid_args</code></td><td><code>details.errors = [{"path":"/city","message":"…"}]</code> — every violation, not just the first.</td></tr>
+          <tr><td class="mono">401</td><td><code>unauthorized</code></td><td>Malformed or unknown key.</td></tr>
+          <tr><td class="mono">402</td><td><code>payment_required</code> / <code>insufficient_credits</code></td><td>x402 challenge body either way; <code>error.code</code> distinguishes. See <a href="/docs/x402.html">x402</a>.</td></tr>
+          <tr><td class="mono">404</td><td><code>unknown_tool</code></td><td></td></tr>
+          <tr><td class="mono">408</td><td><code>timeout</code></td><td>Manifest <code>timeout_ms</code> exceeded.</td></tr>
+          <tr><td class="mono">429</td><td><code>rate_limited</code></td><td>Plus <code>Retry-After</code>.</td></tr>
+          <tr><td class="mono">502</td><td><code>upstream_error</code></td><td>Tool ran, upstream refused; <code>details.upstream_status</code> when applicable.</td></tr>
+          <tr><td class="mono">500</td><td><code>execution_error</code> / <code>internal</code></td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="keys"><span class="endpoint-title"><span class="method method-post">POST</span><code>/v1/keys</code></span></h2>
+    <p>Open in dev mode; otherwise requires <code>Authorization: Bearer &lt;admin token&gt;</code>.</p>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>request</span></figcaption>
+      <pre><code>curl -s -X POST https://api.jackfield.dev/v1/keys \
+  -H 'Content-Type: application/json' \
+  -d '{"label":"my agent"}'</code></pre>
+    </figure>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>201 response</span></figcaption>
+      <pre><code>{
+  "ok": true,
+  "key": "jf_sk_c3k7m2p6q4r5s2t6u3v5w2x7y4",
+  "key_id": "018f3c2a-…",
+  "label": "my agent",
+  "balance_micro": 0
+}</code></pre>
+    </figure>
+    <div class="notice">The plaintext key appears once, here, never again.</div>
+
+    <h2 id="keys-me"><span class="endpoint-title"><span class="method method-get">GET</span><code>/v1/keys/me</code></span></h2>
+    <p>Bearer key required.</p>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>200 response</span></figcaption>
+      <pre><code>{
+  "ok": true,
+  "key_id": "018f3c2a-…",
+  "label": "my agent",
+  "key_prefix": "jf_sk_c3k7",
+  "balance_micro": 998000000,
+  "balance_credits": 998.0,
+  "created_at": "2026-07-28T12:00:00Z",
+  "totals": { "invocations": 2, "credits_spent_micro": 2000000 }
+}</code></pre>
+    </figure>
+
+    <h2 id="topup"><span class="endpoint-title"><span class="method method-post">POST</span><code>/v1/credits/topup</code></span></h2>
+    <p>Bearer key required — the credited key. Request: <code>{"credits": 1000}</code>.</p>
+    <ul>
+      <li>Without <code>X-PAYMENT</code>: <strong>402</strong> x402 challenge for <code>credits / 10,000</code> USDC.</li>
+      <li>With valid <code>X-PAYMENT</code>: 200 below.</li>
+      <li>Dev mode: <code>{"credits": 1000, "dev": true}</code> → instant grant, <code>receipt.network = "dev"</code>.</li>
+    </ul>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>200 response</span></figcaption>
+      <pre><code>{
+  "ok": true,
+  "credited_micro": 1000000000,
+  "balance_micro": 1998000000,
+  "receipt": { "network": "solana", "tx": "5Kd…sig", "settled": true }
+}</code></pre>
+    </figure>
+
+    <h2 id="usage"><span class="endpoint-title"><span class="method method-get">GET</span><code>/v1/usage</code></span></h2>
+    <p>Bearer key. Query params: <code>limit</code> (default 50), <code>since</code> (RFC3339). Newest first.</p>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>200 response</span></figcaption>
+      <pre><code>{
+  "ok": true,
+  "summary": {
+    "count": 2,
+    "ok_count": 2,
+    "error_count": 0,
+    "credits_spent_micro": 2000000,
+    "avg_latency_ms": 2.5
+  },
+  "invocations": [
+    {
+      "id": "018f3c2c-…",
+      "ts": "2026-07-28T12:34:56Z",
+      "tool": "text_uppercase",
+      "status": "ok",
+      "credits_micro": 1000000,
+      "latency_ms": 2,
+      "error_code": null,
+      "source": "rest"
+    }
+  ]
+}</code></pre>
+    </figure>
+
+    <h2 id="timeseries"><span class="endpoint-title"><span class="method method-get">GET</span><code>/v1/usage/timeseries</code></span></h2>
+    <p>Bearer key. Query param: <code>hours</code> (default 24). Buckets are zero-filled, oldest first.</p>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>200 response</span></figcaption>
+      <pre><code>{
+  "ok": true,
+  "bucket": "hour",
+  "points": [
+    {
+      "t": "2026-07-28T12:00:00Z",
+      "count": 12,
+      "errors": 1,
+      "credits_micro": 36000000,
+      "avg_latency_ms": 48.2
+    }
+  ]
+}</code></pre>
+    </figure>
+
+    <h2 id="admin"><span class="endpoint-title"><span class="method method-get">GET</span><code>/v1/admin/stats</code></span></h2>
+    <p>Bearer <em>admin token</em> (printed at boot, or set via env).</p>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>200 response</span></figcaption>
+      <pre><code>{
+  "ok": true,
+  "keys": 3,
+  "invocations_24h": 412,
+  "credits_charged_24h_micro": 1236000000,
+  "top_tools": [ { "tool": "web_fetch", "count": 120 } ],
+  "payments_24h": 7
+}</code></pre>
+    </figure>
+
+    <h2 id="openapi"><span class="endpoint-title"><span class="method method-get">GET</span><code>/openapi.json</code></span></h2>
+    <p>OpenAPI 3.1. Every catalog tool becomes a <code>POST /v1/tools/{name}/invoke</code> path entry with its <code>params_schema</code> as the request's <code>args</code> schema. Generated at boot, cached.</p>
+
+    <h2 id="metrics"><span class="endpoint-title"><span class="method method-get">GET</span><code>/metrics</code></span></h2>
+    <p>Prometheus text format. No auth; contains no secrets. Counters and histograms per tool and status — metric names in the <a href="/docs/self-hosting.html#observability">self-hosting guide</a>.</p>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="/" aria-label="jackfield home">
+          <svg class="mark" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="3.5"><circle cx="32" cy="20" r="6.5"/><circle cx="50" cy="20" r="6.5"/><circle cx="14" cy="44" r="6.5"/><circle cx="32" cy="44" r="6.5"/></g><path d="M14 20C14 38 50 26 50 44" stroke="#FF6A1A" stroke-width="4.5" stroke-linecap="round"/><circle cx="14" cy="20" r="7" fill="#FF6A1A"/><circle cx="14" cy="20" r="2.5" fill="#0B0E12"/><circle cx="50" cy="44" r="7" fill="#FF6A1A"/><circle cx="50" cy="44" r="2.5" fill="#0B0E12"/></svg>
+          <span class="wordmark">jackfield</span>
+        </a>
+        <p>Jack in once. Reach every tool.</p>
+      </div>
+      <div class="foot-cols">
+        <div class="foot-col">
+          <span class="panel-label">portal</span>
+          <ul>
+            <li><a href="/catalog/">catalog</a></li>
+            <li><a href="/console/">console</a></li>
+            <li><a href="/docs/">docs</a></li>
+          </ul>
+        </div>
+        <div class="foot-col">
+          <span class="panel-label">machine surfaces</span>
+          <ul>
+            <li><a href="/v1/health">GET /v1/health</a></li>
+            <li><a href="/openapi.json">GET /openapi.json</a></li>
+            <li><a href="/metrics">GET /metrics</a></li>
+            <li><span>POST /mcp</span></li>
+          </ul>
+        </div>
+        <div class="foot-col">
+          <span class="panel-label">elsewhere</span>
+          <ul>
+            <li><a href="https://github.com/jackfield-dev/jackfield" rel="noopener">github</a></li>
+            <li><a href="https://jackfield.dev">jackfield.dev</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="foot-meta">
+      <span>One Rust binary. SQLite. Sandboxed executors. USDC over x402 on Solana.</span>
+      <span class="mono">© 2026 jackfield</span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

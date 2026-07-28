@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>console — jackfield</title>
+<meta name="description" content="jackfield developer console: create an API key, top up credits, invoke any tool from a generated form, and watch usage live.">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/assets/style.css">
+<script defer src="/assets/app.js"></script>
+</head>
+<body data-page="console">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/" aria-label="jackfield home">
+      <svg class="mark" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="3.5"><circle cx="32" cy="20" r="6.5"/><circle cx="50" cy="20" r="6.5"/><circle cx="14" cy="44" r="6.5"/><circle cx="32" cy="44" r="6.5"/></g><path d="M14 20C14 38 50 26 50 44" stroke="#FF6A1A" stroke-width="4.5" stroke-linecap="round"/><circle cx="14" cy="20" r="7" fill="#FF6A1A"/><circle cx="14" cy="20" r="2.5" fill="#0B0E12"/><circle cx="50" cy="44" r="7" fill="#FF6A1A"/><circle cx="50" cy="44" r="2.5" fill="#0B0E12"/></svg>
+      <span class="wordmark">jackfield</span>
+    </a>
+    <nav class="primary-nav" aria-label="Primary">
+      <a href="/catalog/">catalog</a>
+      <a href="/console/" aria-current="page">console</a>
+      <a href="/docs/">docs</a>
+      <a href="https://github.com/jackfield-dev/jackfield" rel="noopener">github</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap" style="padding-top:48px">
+  <div class="console-header">
+    <h1>Console.</h1>
+    <p>Key, credits, playground, usage. Everything here runs against this origin's API — nothing leaves the machine you're looking at.</p>
+  </div>
+
+  <div id="console-banner"></div>
+
+  <noscript>
+    <div class="notice err">The console needs JavaScript. The API does not:
+      <code>POST /v1/keys</code> · <code>POST /v1/credits/topup</code> · <code>POST /v1/tools/{name}/invoke</code> — see <a href="/docs/quickstart.html">the quickstart</a>.
+    </div>
+  </noscript>
+
+  <!-- ================= key ================= -->
+  <section class="console-section" aria-labelledby="sec-key">
+    <h2 id="sec-key">01 · api key</h2>
+
+    <div id="key-reveal" class="key-reveal" hidden>
+      <span class="panel-label" style="color:var(--accent)">your key — shown once by the api</span>
+      <div class="keyline">
+        <code class="thekey" id="key-reveal-value"></code>
+        <button type="button" class="btn btn-small" id="btn-copy-key">copy key</button>
+      </div>
+      <p class="muted" style="font-size:13px; margin:0">The server stores only a hash. This browser keeps a copy in <code>localStorage</code> so the console can sign requests — forget it below when you're done.</p>
+    </div>
+
+    <div id="key-none">
+      <div class="split-2">
+        <form class="panel" id="create-key-form">
+          <span class="panel-label" style="margin-bottom:12px">create a key</span>
+          <div class="form-row">
+            <label class="field-label" for="key-label">label</label>
+            <input type="text" id="key-label" value="console" maxlength="64" autocomplete="off">
+            <span class="field-help">Open in dev mode; production key creation needs the admin token.</span>
+          </div>
+          <button type="submit" class="btn btn-primary" id="btn-create-key">Patch in</button>
+        </form>
+        <form class="panel" id="use-key-form">
+          <span class="panel-label" style="margin-bottom:12px">or paste an existing key</span>
+          <div class="form-row">
+            <label class="field-label" for="key-paste">key</label>
+            <input type="password" id="key-paste" placeholder="jf_sk_…" autocomplete="off" spellcheck="false">
+            <span class="args-error" id="paste-error" role="alert"></span>
+          </div>
+          <button type="submit" class="btn">Use this key</button>
+        </form>
+      </div>
+    </div>
+
+    <div id="key-active" hidden>
+      <div class="key-meta-row" id="key-meta"></div>
+      <div class="tiles" style="margin-bottom:16px">
+        <div class="tile">
+          <span class="panel-label">balance</span>
+          <div class="tile-value" id="balance-credits">—</div>
+          <div class="tile-sub" id="balance-usd"></div>
+        </div>
+        <div class="tile">
+          <span class="panel-label">invocations</span>
+          <div class="tile-value" id="total-invocations">—</div>
+        </div>
+        <div class="tile">
+          <span class="panel-label">credits spent</span>
+          <div class="tile-value" id="total-spent">—</div>
+        </div>
+      </div>
+
+      <div class="split-2">
+        <form class="panel" id="topup-form">
+          <span class="panel-label" style="margin-bottom:12px">top up</span>
+          <div class="inline-form">
+            <div class="grow">
+              <label class="field-label" for="topup-credits">credits</label>
+              <input type="number" id="topup-credits" value="1000" min="1" step="1">
+            </div>
+            <button type="submit" class="btn btn-primary">Add credits</button>
+          </div>
+          <span class="field-help" id="topup-usd" style="margin-top:8px"></span>
+          <span class="field-help">Dev-mode grant (<code>"dev": true</code>). In production the same call returns an x402 challenge for <code>credits / 10,000</code> USDC.</span>
+          <div id="topup-result" style="margin-top:12px"></div>
+        </form>
+        <div class="panel">
+          <span class="panel-label" style="margin-bottom:12px">key controls</span>
+          <p class="muted" style="font-size:14px">Refresh pulls <code>GET /v1/keys/me</code>. Forget only clears this browser — the key stays valid server-side.</p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap">
+            <button type="button" class="btn btn-small" id="btn-refresh-me">Refresh balance</button>
+            <button type="button" class="btn btn-small btn-ghost" id="btn-forget">Forget key</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= playground ================= -->
+  <section class="console-section" aria-labelledby="sec-play">
+    <h2 id="sec-play">02 · playground</h2>
+    <div class="panel">
+      <div class="picker">
+        <label class="field-label" for="tool-search">tool</label>
+        <input type="text" id="tool-search" role="combobox" aria-expanded="false"
+               aria-controls="tool-listbox" aria-autocomplete="list"
+               placeholder="type to search the field …" autocomplete="off" spellcheck="false">
+        <ul class="picker-list" id="tool-listbox" role="listbox" aria-label="Matching tools" hidden></ul>
+      </div>
+      <p class="picker-status" id="picker-status" role="status" aria-live="polite"></p>
+
+      <div class="tool-info-strip" id="tool-info" hidden></div>
+
+      <form id="invoke-form">
+        <div id="invoke-fields"></div>
+        <button type="submit" class="btn btn-primary" id="btn-invoke" disabled>Invoke</button>
+        <span class="field-help" style="display:inline-block; margin-left:12px">No key? The call returns the 402 challenge instead — that's the x402 flow, live.</span>
+      </form>
+
+      <div class="invoke-result-block" id="invoke-result" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ================= usage ================= -->
+  <section class="console-section" aria-labelledby="sec-usage">
+    <h2 id="sec-usage">03 · usage</h2>
+    <div style="display:flex; justify-content:flex-end; margin-bottom:12px">
+      <button type="button" class="btn btn-small" id="btn-usage-refresh">Refresh usage</button>
+    </div>
+    <div class="tiles" id="usage-tiles">
+      <div class="tile"><span class="panel-label">calls</span><div class="tile-value" id="u-count">—</div></div>
+      <div class="tile"><span class="panel-label">ok</span><div class="tile-value ok" id="u-ok">—</div></div>
+      <div class="tile"><span class="panel-label">errors</span><div class="tile-value" id="u-err">—</div></div>
+      <div class="tile"><span class="panel-label">credits spent</span><div class="tile-value" id="u-credits">—</div></div>
+      <div class="tile"><span class="panel-label">avg latency</span><div class="tile-value" id="u-latency">—</div></div>
+    </div>
+
+    <div class="chart-wrap">
+      <div class="chart-title">invocations / hour — last 24 h</div>
+      <div class="chart-canvas-box">
+        <canvas id="usage-chart" role="img"
+                aria-label="Line chart: invocations per hour over the last 24 hours. Exact values are in the table view below the chart."></canvas>
+        <div class="chart-tip" id="chart-tip" hidden></div>
+        <div class="chart-empty" id="chart-empty" hidden>No invocations in the last 24 h.</div>
+      </div>
+      <details class="chart-table">
+        <summary>table view</summary>
+        <div class="table-scroll">
+          <table class="data">
+            <thead><tr><th scope="col">hour</th><th scope="col" class="num">calls</th><th scope="col" class="num">errors</th><th scope="col" class="num">credits</th><th scope="col" class="num">avg latency</th></tr></thead>
+            <tbody id="chart-table-rows"></tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+
+    <div class="panel" style="padding-top:16px">
+      <span class="panel-label" style="margin-bottom:10px">recent invocations</span>
+      <div class="table-scroll">
+        <table class="data">
+          <thead><tr>
+            <th scope="col">time</th><th scope="col">tool</th><th scope="col">status</th>
+            <th scope="col" class="num">credits</th><th scope="col" class="num">latency</th><th scope="col">via</th>
+          </tr></thead>
+          <tbody id="usage-rows"></tbody>
+        </table>
+      </div>
+      <p class="muted mono" id="usage-empty" style="font-size:13px; margin:12px 0 0" hidden>Nothing yet. Invoke something above and this table starts a paper trail.</p>
+    </div>
+  </section>
+
+  <!-- ================= snippets ================= -->
+  <section class="console-section" aria-labelledby="sec-snip">
+    <h2 id="sec-snip">04 · take it with you</h2>
+    <p class="muted" id="snip-note" style="font-size:14px; margin-bottom:14px"></p>
+    <div class="snippets-grid">
+      <figure class="codeblock">
+        <figcaption class="codeblock-head"><span>curl</span></figcaption>
+        <pre><code id="snip-curl"></code></pre>
+      </figure>
+      <figure class="codeblock">
+        <figcaption class="codeblock-head"><span>claude code</span></figcaption>
+        <pre><code id="snip-claude"></code></pre>
+      </figure>
+      <figure class="codeblock">
+        <figcaption class="codeblock-head"><span>mcp config json</span></figcaption>
+        <pre><code id="snip-mcp"></code></pre>
+      </figure>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="/" aria-label="jackfield home">
+          <svg class="mark" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="3.5"><circle cx="32" cy="20" r="6.5"/><circle cx="50" cy="20" r="6.5"/><circle cx="14" cy="44" r="6.5"/><circle cx="32" cy="44" r="6.5"/></g><path d="M14 20C14 38 50 26 50 44" stroke="#FF6A1A" stroke-width="4.5" stroke-linecap="round"/><circle cx="14" cy="20" r="7" fill="#FF6A1A"/><circle cx="14" cy="20" r="2.5" fill="#0B0E12"/><circle cx="50" cy="44" r="7" fill="#FF6A1A"/><circle cx="50" cy="44" r="2.5" fill="#0B0E12"/></svg>
+          <span class="wordmark">jackfield</span>
+        </a>
+        <p>Jack in once. Reach every tool.</p>
+      </div>
+      <div class="foot-cols">
+        <div class="foot-col">
+          <span class="panel-label">portal</span>
+          <ul>
+            <li><a href="/catalog/">catalog</a></li>
+            <li><a href="/console/">console</a></li>
+            <li><a href="/docs/">docs</a></li>
+          </ul>
+        </div>
+        <div class="foot-col">
+          <span class="panel-label">machine surfaces</span>
+          <ul>
+            <li><a href="/v1/health">GET /v1/health</a></li>
+            <li><a href="/openapi.json">GET /openapi.json</a></li>
+            <li><a href="/metrics">GET /metrics</a></li>
+            <li><span>POST /mcp</span></li>
+          </ul>
+        </div>
+        <div class="foot-col">
+          <span class="panel-label">elsewhere</span>
+          <ul>
+            <li><a href="https://github.com/jackfield-dev/jackfield" rel="noopener">github</a></li>
+            <li><a href="https://jackfield.dev">jackfield.dev</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="foot-meta">
+      <span>One Rust binary. SQLite. Sandboxed executors. USDC over x402 on Solana.</span>
+      <span class="mono">© 2026 jackfield</span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

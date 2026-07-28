@@ -458,10 +458,14 @@
       state.categories = (cr.json && cr.json.ok && cr.json.categories) || [];
       renderChips();
       render();
-      if (location.hash.length > 1) {
-        const name = decodeURIComponent(location.hash.slice(1));
-        if (state.tools.some((t) => t.name === name)) openDrawer(name);
-      }
+      const openFromHash = () => {
+        if (location.hash.length > 1) {
+          const name = decodeURIComponent(location.hash.slice(1));
+          if (state.tools.some((t) => t.name === name) && drawer.hidden) openDrawer(name);
+        }
+      };
+      window.addEventListener('hashchange', openFromHash);
+      openFromHash();
     })();
   }
 
@@ -570,7 +574,7 @@
     $('#use-key-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const k = $('#key-paste').value.trim();
-      if (!/^jf_sk_[a-z2-7]{10,}$/.test(k)) {
+      if (!/^jf_sk_[a-z0-9]{16,}$/.test(k)) {
         $('#paste-error').textContent = 'Expected format: jf_sk_ followed by 26 lowercase base32 characters.';
         return;
       }
@@ -927,18 +931,22 @@
         resultBox.appendChild(codeBlock('result', JSON.stringify(r.json.result, null, 2)));
         return;
       }
-      /* error paths */
-      const err = r.json && r.json.error;
+      /* error paths. NB: a raw x402 challenge carries error as a STRING, the
+         envelope carries it as an object — handle both. */
+      const rawErr = r.json && r.json.error;
+      const err = rawErr && typeof rawErr === 'object' ? rawErr : null;
+      const challengeMsg = typeof rawErr === 'string' ? rawErr : null;
       const isChallenge = r.status === 402 && r.json && r.json.accepts;
       status.innerHTML =
         '<span class="led err"></span>' +
-        '<span class="err-text">HTTP ' + r.status + (err ? ' · ' + esc(err.code) : '') + '</span>' +
+        '<span class="err-text">HTTP ' + r.status +
+        (err && err.code ? ' · ' + esc(err.code) : '') + '</span>' +
         '<span>' + esc(fmt.ms(rtt)) + ' round-trip</span>';
       resultBox.appendChild(status);
-      if (err && err.message) {
+      if ((err && err.message) || challengeMsg) {
         const p = document.createElement('p');
         p.style.fontSize = '14px';
-        p.textContent = err.message;
+        p.textContent = err && err.message ? err.message : challengeMsg;
         resultBox.appendChild(p);
       }
       if (err && err.code === 'invalid_args' && err.details && Array.isArray(err.details.errors)) {
@@ -1197,6 +1205,13 @@
     $('#btn-usage-refresh').addEventListener('click', loadUsage);
 
     /* ---- boot ---- */
+    function playFromHash() {
+      const m = location.hash.match(/^#play=(.+)$/);
+      if (!m) return;
+      const name = decodeURIComponent(m[1]);
+      if (tools.some((t) => t.name === name)) selectTool(name);
+    }
+    window.addEventListener('hashchange', playFromHash);
     renderKeyState();
     renderSnippets();
     (async () => {
@@ -1204,11 +1219,7 @@
       if (r.json && r.json.ok) {
         tools = r.json.tools || [];
         pickerStatus.textContent = 'Patched. ' + fmt.int(tools.length) + ' tools on the field.';
-        const m = location.hash.match(/^#play=(.+)$/);
-        if (m) {
-          const name = decodeURIComponent(m[1]);
-          if (tools.some((t) => t.name === name)) selectTool(name);
-        }
+        playFromHash();
       } else {
         pickerStatus.textContent = NO_SIGNAL;
       }

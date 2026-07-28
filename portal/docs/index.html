@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>docs — jackfield</title>
+<meta name="description" content="jackfield documentation: quickstart, REST API reference, MCP endpoint guide, x402 payments, and self-hosting.">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/assets/style.css">
+<script defer src="/assets/app.js"></script>
+</head>
+<body data-page="docs">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/" aria-label="jackfield home">
+      <svg class="mark" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="3.5"><circle cx="32" cy="20" r="6.5"/><circle cx="50" cy="20" r="6.5"/><circle cx="14" cy="44" r="6.5"/><circle cx="32" cy="44" r="6.5"/></g><path d="M14 20C14 38 50 26 50 44" stroke="#FF6A1A" stroke-width="4.5" stroke-linecap="round"/><circle cx="14" cy="20" r="7" fill="#FF6A1A"/><circle cx="14" cy="20" r="2.5" fill="#0B0E12"/><circle cx="50" cy="44" r="7" fill="#FF6A1A"/><circle cx="50" cy="44" r="2.5" fill="#0B0E12"/></svg>
+      <span class="wordmark">jackfield</span>
+    </a>
+    <nav class="primary-nav" aria-label="Primary">
+      <a href="/catalog/">catalog</a>
+      <a href="/console/">console</a>
+      <a href="/docs/" aria-current="page">docs</a>
+      <a href="https://github.com/jackfield-dev/jackfield" rel="noopener">github</a>
+    </nav>
+  </div>
+</header>
+
+<div class="docs-layout wrap">
+  <aside class="docs-nav">
+    <nav aria-label="Documentation">
+      <span class="panel-label">docs</span>
+      <ul>
+        <li><a href="/docs/" aria-current="page">overview</a></li>
+        <li><a href="/docs/quickstart.html">quickstart</a></li>
+        <li><a href="/docs/rest-api.html">rest api</a></li>
+        <li><a href="/docs/mcp.html">mcp</a></li>
+        <li><a href="/docs/x402.html">x402 payments</a></li>
+        <li><a href="/docs/self-hosting.html">self-hosting</a></li>
+      </ul>
+    </nav>
+  </aside>
+
+  <main id="main" class="docs-content">
+    <h1>Documentation.</h1>
+    <p class="lead">jackfield is a gateway and tool router for AI agents: one HTTPS endpoint that any agent can point at — REST or MCP — to discover and invoke a catalog of tools. Our servers run the tools. Every invocation is validated, metered, recorded, and priced in credits.</p>
+
+    <div class="doc-cards">
+      <a class="doc-card" href="/docs/quickstart.html">
+        <h3>quickstart</h3>
+        <p>Key → credits → first invocation → MCP hookup. Five curl commands.</p>
+      </a>
+      <a class="doc-card" href="/docs/rest-api.html">
+        <h3>rest api</h3>
+        <p>Every endpoint with request and response examples. Envelopes, error codes, rate limits.</p>
+      </a>
+      <a class="doc-card" href="/docs/mcp.html">
+        <h3>mcp</h3>
+        <p>The streamable-HTTP MCP endpoint: initialize, tools/list, tools/call.</p>
+      </a>
+      <a class="doc-card" href="/docs/x402.html">
+        <h3>x402 payments</h3>
+        <p>HTTP 402 pay-per-call in USDC on Solana. Challenge, X-PAYMENT, settle.</p>
+      </a>
+      <a class="doc-card" href="/docs/self-hosting.html">
+        <h3>self-hosting</h3>
+        <p>One binary, ten env vars, SQLite. Runs on a $5 VPS.</p>
+      </a>
+    </div>
+
+    <h2 id="endpoint-map">Endpoint map</h2>
+    <div class="table-scroll">
+      <table class="data">
+        <thead><tr><th scope="col">route</th><th scope="col">auth</th><th scope="col">what it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>GET /v1/health</code></td><td>none</td><td>Liveness, version, tool count, uptime.</td></tr>
+          <tr><td><code>GET /v1/tools</code></td><td>none</td><td>List and search the catalog.</td></tr>
+          <tr><td><code>GET /v1/tools/{name}</code></td><td>none</td><td>Full manifest: params schema, examples, timeout.</td></tr>
+          <tr><td><code>GET /v1/categories</code></td><td>none</td><td>Category names with tool counts.</td></tr>
+          <tr><td><code>POST /v1/tools/{name}/invoke</code></td><td>key or X-PAYMENT</td><td>Run a tool. The whole point.</td></tr>
+          <tr><td><code>POST /v1/keys</code></td><td>open in dev mode; else admin token</td><td>Create an API key. Plaintext returned once.</td></tr>
+          <tr><td><code>GET /v1/keys/me</code></td><td>key</td><td>Balance, totals, key metadata.</td></tr>
+          <tr><td><code>POST /v1/credits/topup</code></td><td>key (+ X-PAYMENT)</td><td>Buy credits with USDC over x402; dev grants in dev mode.</td></tr>
+          <tr><td><code>GET /v1/usage</code></td><td>key</td><td>Summary plus recent invocations, newest first.</td></tr>
+          <tr><td><code>GET /v1/usage/timeseries</code></td><td>key</td><td>Zero-filled hourly buckets.</td></tr>
+          <tr><td><code>GET /v1/admin/stats</code></td><td>admin token</td><td>Instance-level counters.</td></tr>
+          <tr><td><code>POST /mcp</code></td><td>key (header or <code>?key=</code>)</td><td>MCP streamable-HTTP endpoint.</td></tr>
+          <tr><td><code>GET /openapi.json</code></td><td>none</td><td>OpenAPI 3.1 — every tool is a typed path.</td></tr>
+          <tr><td><code>GET /metrics</code></td><td>none</td><td>Prometheus text. Contains no secrets.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="conventions">Conventions</h2>
+    <ul>
+      <li>All bodies are JSON. All responses carry <code>X-Request-Id</code>. Times are RFC3339 UTC.</li>
+      <li>Money is integer <strong>microcredits</strong>: 1 credit = 1,000,000 µcr. 1 USDC buys 10,000 credits, so 1 credit = $0.0001.</li>
+      <li>Success envelope (invoke): <code>{"ok":true,"result":…,"usage":{…}}</code>. Error envelope everywhere: <code>{"ok":false,"error":{"code","message","details"}}</code>.</li>
+      <li>API keys look like <code>jf_sk_</code> + 26 lowercase base32 characters. The server stores only a SHA-256 hash.</li>
+    </ul>
+
+    <h2 id="for-agents">If you are an agent</h2>
+    <p>You don't need this prose. Fetch <a href="/openapi.json"><code>/openapi.json</code></a> — every tool is a typed <code>POST /v1/tools/{name}/invoke</code> path with its schema — or speak MCP at <code>POST /mcp</code>. Errors come back as machine-readable envelopes with per-field paths.</p>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="/" aria-label="jackfield home">
+          <svg class="mark" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="3.5"><circle cx="32" cy="20" r="6.5"/><circle cx="50" cy="20" r="6.5"/><circle cx="14" cy="44" r="6.5"/><circle cx="32" cy="44" r="6.5"/></g><path d="M14 20C14 38 50 26 50 44" stroke="#FF6A1A" stroke-width="4.5" stroke-linecap="round"/><circle cx="14" cy="20" r="7" fill="#FF6A1A"/><circle cx="14" cy="20" r="2.5" fill="#0B0E12"/><circle cx="50" cy="44" r="7" fill="#FF6A1A"/><circle cx="50" cy="44" r="2.5" fill="#0B0E12"/></svg>
+          <span class="wordmark">jackfield</span>
+        </a>
+        <p>Jack in once. Reach every tool.</p>
+      </div>
+      <div class="foot-cols">
+        <div class="foot-col">
+          <span class="panel-label">portal</span>
+          <ul>
+            <li><a href="/catalog/">catalog</a></li>
+            <li><a href="/console/">console</a></li>
+            <li><a href="/docs/">docs</a></li>
+          </ul>
+        </div>
+        <div class="foot-col">
+          <span class="panel-label">machine surfaces</span>
+          <ul>
+            <li><a href="/v1/health">GET /v1/health</a></li>
+            <li><a href="/openapi.json">GET /openapi.json</a></li>
+            <li><a href="/metrics">GET /metrics</a></li>
+            <li><span>POST /mcp</span></li>
+          </ul>
+        </div>
+        <div class="foot-col">
+          <span class="panel-label">elsewhere</span>
+          <ul>
+            <li><a href="https://github.com/jackfield-dev/jackfield" rel="noopener">github</a></li>
+            <li><a href="https://jackfield.dev">jackfield.dev</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="foot-meta">
+      <span>One Rust binary. SQLite. Sandboxed executors. USDC over x402 on Solana.</span>
+      <span class="mono">© 2026 jackfield</span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

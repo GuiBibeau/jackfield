@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>x402 payments — jackfield docs</title>
+<meta name="description" content="jackfield x402 guide: the HTTP 402 challenge body, the X-PAYMENT header, facilitator verify/settle, and the dev facilitator loop.">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/assets/style.css">
+<script defer src="/assets/app.js"></script>
+</head>
+<body data-page="docs">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/" aria-label="jackfield home">
+      <svg class="mark" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="3.5"><circle cx="32" cy="20" r="6.5"/><circle cx="50" cy="20" r="6.5"/><circle cx="14" cy="44" r="6.5"/><circle cx="32" cy="44" r="6.5"/></g><path d="M14 20C14 38 50 26 50 44" stroke="#FF6A1A" stroke-width="4.5" stroke-linecap="round"/><circle cx="14" cy="20" r="7" fill="#FF6A1A"/><circle cx="14" cy="20" r="2.5" fill="#0B0E12"/><circle cx="50" cy="44" r="7" fill="#FF6A1A"/><circle cx="50" cy="44" r="2.5" fill="#0B0E12"/></svg>
+      <span class="wordmark">jackfield</span>
+    </a>
+    <nav class="primary-nav" aria-label="Primary">
+      <a href="/catalog/">catalog</a>
+      <a href="/console/">console</a>
+      <a href="/docs/" aria-current="page">docs</a>
+      <a href="https://github.com/jackfield-dev/jackfield" rel="noopener">github</a>
+    </nav>
+  </div>
+</header>
+
+<div class="docs-layout wrap">
+  <aside class="docs-nav">
+    <nav aria-label="Documentation">
+      <span class="panel-label">docs</span>
+      <ul>
+        <li><a href="/docs/">overview</a></li>
+        <li><a href="/docs/quickstart.html">quickstart</a></li>
+        <li><a href="/docs/rest-api.html">rest api</a></li>
+        <li><a href="/docs/mcp.html">mcp</a></li>
+        <li><a href="/docs/x402.html" aria-current="page">x402 payments</a></li>
+        <li><a href="/docs/self-hosting.html">self-hosting</a></li>
+      </ul>
+    </nav>
+  </aside>
+
+  <main id="main" class="docs-content">
+    <h1>x402 — pay per call.</h1>
+    <blockquote class="canon">402 Payment Required. This jack meters per call: 0.0004 USDC via x402 on Solana. Pay the challenge header, retry, get your result. No account needed.</blockquote>
+    <p class="lead">Any invoke without a key (and any topup without payment) answers HTTP 402 with a machine-readable challenge. The client pays in USDC on Solana, retries the same request with an <code>X-PAYMENT</code> header, and gets its 200. Agents loop on 402 bodies; humans never appear.</p>
+
+    <h2 id="flow">The flow</h2>
+    <div class="pipeline" style="margin-bottom:20px">
+      <ol>
+        <li><span class="pipe-step">request</span><span class="pipe-arrow" aria-hidden="true">→</span></li>
+        <li><span class="pipe-step hot">402 + challenge</span><span class="pipe-arrow" aria-hidden="true">→</span></li>
+        <li><span class="pipe-step">pay</span><span class="pipe-arrow" aria-hidden="true">→</span></li>
+        <li><span class="pipe-step">retry + X-PAYMENT</span><span class="pipe-arrow" aria-hidden="true">→</span></li>
+        <li><span class="pipe-step">verify</span><span class="pipe-arrow" aria-hidden="true">→</span></li>
+        <li><span class="pipe-step">execute</span><span class="pipe-arrow" aria-hidden="true">→</span></li>
+        <li><span class="pipe-step settled">200 + receipt</span></li>
+      </ol>
+    </div>
+
+    <h2 id="challenge">The 402 challenge body</h2>
+    <p>Returned by both <code>POST /v1/tools/{name}/invoke</code> and <code>POST /v1/credits/topup</code>, per x402 v1:</p>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>402 body</span></figcaption>
+      <pre><code>{
+  "x402Version": 1,
+  "error": "Payment required: 0.0005 USDC",
+  "accepts": [{
+    "scheme": "exact",
+    "network": "solana",
+    "maxAmountRequired": "500",
+    "resource": "https://host/v1/tools/web_fetch/invoke",
+    "description": "Invoke web_fetch (5 credits)",
+    "mimeType": "application/json",
+    "payTo": "&lt;JF_PAYTO&gt;",
+    "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "maxTimeoutSeconds": 60,
+    "extra": { "decimals": 6, "pricing": "1 USDC = 10000 credits" }
+  }]
+}</code></pre>
+    </figure>
+    <ul>
+      <li><code>maxAmountRequired</code> is a string in USDC atomic units (6 decimals) — <code>"500"</code> = 0.0005 USDC = 5 credits.</li>
+      <li><code>asset</code> is the USDC mint on Solana.</li>
+      <li>A keyed caller with too little balance gets the same 402 body; the envelope's <code>error.code</code> distinguishes <code>payment_required</code> from <code>insufficient_credits</code>.</li>
+    </ul>
+
+    <h2 id="payment">The X-PAYMENT header</h2>
+    <p>Retry the identical request with one extra header — base64 of a JSON payment payload:</p>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>payload, then header</span></figcaption>
+      <pre><code>{
+  "x402Version": 1,
+  "scheme": "exact",
+  "network": "solana",
+  "payload": { … signed payment for the challenge … }
+}
+
+X-PAYMENT: base64(payload JSON)</code></pre>
+    </figure>
+    <p>Server side: decode → verify against the facilitator (<code>POST {facilitator}/verify</code> with <code>{"paymentPayload", "paymentRequirements"}</code> → <code>{"isValid": true}</code>) → run the tool → settle (<code>POST {facilitator}/settle</code> → <code>{"success": true, "transaction": "&lt;sig&gt;"}</code>) → respond 200 with <code>X-PAYMENT-RESPONSE: base64(settle result)</code>.</p>
+    <p>Invalid payment? You get the 402 body again with <code>"error": "invalid payment: &lt;reason&gt;"</code> — not an error envelope, because agents loop on 402 bodies.</p>
+
+    <h2 id="dev">The dev facilitator</h2>
+    <p>When dev mode is on and no facilitator URL is configured, a built-in dev facilitator accepts payloads whose <code>payload.devToken</code> equals the dev pay token printed at boot. It exercises the full 402 → pay → 200 loop locally with no chain involved — honestly labeled: receipts say so.</p>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>full loop, local dev</span></figcaption>
+      <pre><code># 1 — no key, no payment: expect 402 + challenge
+curl -si http://localhost:8402/v1/tools/web_fetch/invoke \
+  -H 'Content-Type: application/json' \
+  -d '{"args":{"url":"https://example.com"}}'
+
+# 2 — build a dev payment (token is printed at boot)
+PAYMENT_B64=$(printf '%s' '{"x402Version":1,"scheme":"exact","network":"solana","payload":{"devToken":"&lt;dev pay token&gt;"}}' | base64 -w0)
+
+# 3 — retry with proof: expect 200 + X-PAYMENT-RESPONSE header
+curl -si http://localhost:8402/v1/tools/web_fetch/invoke \
+  -H "X-PAYMENT: $PAYMENT_B64" \
+  -H 'Content-Type: application/json' \
+  -d '{"args":{"url":"https://example.com"}}'</code></pre>
+    </figure>
+
+    <h2 id="topup-x402">Topping up with x402</h2>
+    <p>The same mechanics buy credits for a key. <code>POST /v1/credits/topup</code> with <code>{"credits": 1000}</code> and no payment returns a 402 challenge for <code>1000 / 10,000 = 0.1</code> USDC; retry with <code>X-PAYMENT</code> and the key is credited:</p>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>200 response</span></figcaption>
+      <pre><code>{
+  "ok": true,
+  "credited_micro": 1000000000,
+  "balance_micro": 1000000000,
+  "receipt": { "network": "solana", "tx": "5Kd…sig", "settled": true }
+}</code></pre>
+    </figure>
+
+    <h2 id="config">Configuration</h2>
+    <p>Payment behavior is set by environment: the receiving address, the network id (<code>solana</code> or <code>solana-devnet</code>), and the facilitator URL. Full table in <a href="/docs/self-hosting.html#env">self-hosting</a>.</p>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="/" aria-label="jackfield home">
+          <svg class="mark" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="3.5"><circle cx="32" cy="20" r="6.5"/><circle cx="50" cy="20" r="6.5"/><circle cx="14" cy="44" r="6.5"/><circle cx="32" cy="44" r="6.5"/></g><path d="M14 20C14 38 50 26 50 44" stroke="#FF6A1A" stroke-width="4.5" stroke-linecap="round"/><circle cx="14" cy="20" r="7" fill="#FF6A1A"/><circle cx="14" cy="20" r="2.5" fill="#0B0E12"/><circle cx="50" cy="44" r="7" fill="#FF6A1A"/><circle cx="50" cy="44" r="2.5" fill="#0B0E12"/></svg>
+          <span class="wordmark">jackfield</span>
+        </a>
+        <p>Jack in once. Reach every tool.</p>
+      </div>
+      <div class="foot-cols">
+        <div class="foot-col">
+          <span class="panel-label">portal</span>
+          <ul>
+            <li><a href="/catalog/">catalog</a></li>
+            <li><a href="/console/">console</a></li>
+            <li><a href="/docs/">docs</a></li>
+          </ul>
+        </div>
+        <div class="foot-col">
+          <span class="panel-label">machine surfaces</span>
+          <ul>
+            <li><a href="/v1/health">GET /v1/health</a></li>
+            <li><a href="/openapi.json">GET /openapi.json</a></li>
+            <li><a href="/metrics">GET /metrics</a></li>
+            <li><span>POST /mcp</span></li>
+          </ul>
+        </div>
+        <div class="foot-col">
+          <span class="panel-label">elsewhere</span>
+          <ul>
+            <li><a href="https://github.com/jackfield-dev/jackfield" rel="noopener">github</a></li>
+            <li><a href="https://jackfield.dev">jackfield.dev</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="foot-meta">
+      <span>One Rust binary. SQLite. Sandboxed executors. USDC over x402 on Solana.</span>
+      <span class="mono">© 2026 jackfield</span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

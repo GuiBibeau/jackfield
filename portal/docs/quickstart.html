@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>quickstart — jackfield docs</title>
+<meta name="description" content="jackfield quickstart: create a key, top up credits, invoke your first tool, and wire up MCP — five curl commands.">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/assets/style.css">
+<script defer src="/assets/app.js"></script>
+</head>
+<body data-page="docs">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/" aria-label="jackfield home">
+      <svg class="mark" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="3.5"><circle cx="32" cy="20" r="6.5"/><circle cx="50" cy="20" r="6.5"/><circle cx="14" cy="44" r="6.5"/><circle cx="32" cy="44" r="6.5"/></g><path d="M14 20C14 38 50 26 50 44" stroke="#FF6A1A" stroke-width="4.5" stroke-linecap="round"/><circle cx="14" cy="20" r="7" fill="#FF6A1A"/><circle cx="14" cy="20" r="2.5" fill="#0B0E12"/><circle cx="50" cy="44" r="7" fill="#FF6A1A"/><circle cx="50" cy="44" r="2.5" fill="#0B0E12"/></svg>
+      <span class="wordmark">jackfield</span>
+    </a>
+    <nav class="primary-nav" aria-label="Primary">
+      <a href="/catalog/">catalog</a>
+      <a href="/console/">console</a>
+      <a href="/docs/" aria-current="page">docs</a>
+      <a href="https://github.com/jackfield-dev/jackfield" rel="noopener">github</a>
+    </nav>
+  </div>
+</header>
+
+<div class="docs-layout wrap">
+  <aside class="docs-nav">
+    <nav aria-label="Documentation">
+      <span class="panel-label">docs</span>
+      <ul>
+        <li><a href="/docs/">overview</a></li>
+        <li><a href="/docs/quickstart.html" aria-current="page">quickstart</a></li>
+        <li><a href="/docs/rest-api.html">rest api</a></li>
+        <li><a href="/docs/mcp.html">mcp</a></li>
+        <li><a href="/docs/x402.html">x402 payments</a></li>
+        <li><a href="/docs/self-hosting.html">self-hosting</a></li>
+      </ul>
+    </nav>
+  </aside>
+
+  <main id="main" class="docs-content">
+    <h1>Quickstart.</h1>
+    <p class="lead">Zero to invoked in five commands. Examples use <code>https://api.jackfield.dev</code> — if you're <a href="/docs/self-hosting.html">self-hosting</a>, swap in <code>http://localhost:8402</code>.</p>
+
+    <h2 id="step-1">1 · Create a key</h2>
+    <p>In dev mode key creation is open. In production it requires the admin token — or skip keys entirely and <a href="/docs/x402.html">pay per call</a>.</p>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>request</span></figcaption>
+      <pre><code>curl -s -X POST https://api.jackfield.dev/v1/keys \
+  -H 'Content-Type: application/json' \
+  -d '{"label":"my agent"}'</code></pre>
+    </figure>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>201 response</span></figcaption>
+      <pre><code>{
+  "ok": true,
+  "key": "jf_sk_c3k7m2p6q4r5s2t6u3v5w2x7y4",
+  "key_id": "018f3c2a-…",
+  "label": "my agent",
+  "balance_micro": 0
+}</code></pre>
+    </figure>
+    <div class="notice">The plaintext key appears once, here, never again. The server keeps only a SHA-256 hash. Store it now.</div>
+
+    <h2 id="step-2">2 · Top up credits</h2>
+    <p>Dev mode grants credits instantly with <code>"dev": true</code>. In production the same call without a valid <code>X-PAYMENT</code> returns a 402 challenge for <code>credits / 10,000</code> USDC.</p>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>request</span></figcaption>
+      <pre><code>curl -s -X POST https://api.jackfield.dev/v1/credits/topup \
+  -H 'Authorization: Bearer jf_sk_…' \
+  -H 'Content-Type: application/json' \
+  -d '{"credits": 1000, "dev": true}'</code></pre>
+    </figure>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>200 response</span></figcaption>
+      <pre><code>{
+  "ok": true,
+  "credited_micro": 1000000000,
+  "balance_micro": 1000000000,
+  "receipt": { "network": "dev", "tx": "dev-grant", "settled": true }
+}</code></pre>
+    </figure>
+
+    <h2 id="step-3">3 · Invoke a tool</h2>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>request</span></figcaption>
+      <pre><code>curl -s https://api.jackfield.dev/v1/tools/text_uppercase/invoke \
+  -H 'Authorization: Bearer jf_sk_…' \
+  -H 'Content-Type: application/json' \
+  -d '{"args":{"text":"hello"}}'</code></pre>
+    </figure>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>200 response</span></figcaption>
+      <pre><code>{
+  "ok": true,
+  "result": { "text": "HELLO" },
+  "usage": {
+    "credits": 1,
+    "credits_micro": 1000000,
+    "latency_ms": 2,
+    "request_id": "018f3c2b-…"
+  }
+}</code></pre>
+    </figure>
+    <p>The response headers carry <code>X-Credits-Charged: 1000000</code> (microcredits) and <code>X-Request-Id</code>.</p>
+
+    <h2 id="step-4">4 · Find more tools</h2>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>discovery</span></figcaption>
+      <pre><code># search the catalog
+curl -s 'https://api.jackfield.dev/v1/tools?q=solana&amp;limit=5'
+
+# one tool, full manifest with params_schema
+curl -s https://api.jackfield.dev/v1/tools/solana_get_balance
+
+# or the whole surface, typed
+curl -s https://api.jackfield.dev/openapi.json</code></pre>
+    </figure>
+    <p>Prefer clicking? The <a href="/catalog/">catalog browser</a> renders the same data.</p>
+
+    <h2 id="step-5">5 · Wire up MCP</h2>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>claude code</span></figcaption>
+      <pre><code>claude mcp add --transport http jackfield https://api.jackfield.dev/mcp \
+  --header "Authorization: Bearer jf_sk_…"</code></pre>
+    </figure>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>any mcp client</span></figcaption>
+      <pre><code>{
+  "mcpServers": {
+    "jackfield": {
+      "type": "http",
+      "url": "https://api.jackfield.dev/mcp",
+      "headers": { "Authorization": "Bearer jf_sk_…" }
+    }
+  }
+}</code></pre>
+    </figure>
+    <p>Details in the <a href="/docs/mcp.html">MCP guide</a>.</p>
+
+    <h2 id="step-6">6 · Watch the meter</h2>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>usage</span></figcaption>
+      <pre><code># summary + recent invocations, newest first
+curl -s https://api.jackfield.dev/v1/usage?limit=20 \
+  -H 'Authorization: Bearer jf_sk_…'
+
+# hourly buckets for dashboards
+curl -s 'https://api.jackfield.dev/v1/usage/timeseries?hours=24' \
+  -H 'Authorization: Bearer jf_sk_…'</code></pre>
+    </figure>
+    <p>The <a href="/console/">console</a> charts the same endpoints and generates personalized snippets with your stored key.</p>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="/" aria-label="jackfield home">
+          <svg class="mark" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="3.5"><circle cx="32" cy="20" r="6.5"/><circle cx="50" cy="20" r="6.5"/><circle cx="14" cy="44" r="6.5"/><circle cx="32" cy="44" r="6.5"/></g><path d="M14 20C14 38 50 26 50 44" stroke="#FF6A1A" stroke-width="4.5" stroke-linecap="round"/><circle cx="14" cy="20" r="7" fill="#FF6A1A"/><circle cx="14" cy="20" r="2.5" fill="#0B0E12"/><circle cx="50" cy="44" r="7" fill="#FF6A1A"/><circle cx="50" cy="44" r="2.5" fill="#0B0E12"/></svg>
+          <span class="wordmark">jackfield</span>
+        </a>
+        <p>Jack in once. Reach every tool.</p>
+      </div>
+      <div class="foot-cols">
+        <div class="foot-col">
+          <span class="panel-label">portal</span>
+          <ul>
+            <li><a href="/catalog/">catalog</a></li>
+            <li><a href="/console/">console</a></li>
+            <li><a href="/docs/">docs</a></li>
+          </ul>
+        </div>
+        <div class="foot-col">
+          <span class="panel-label">machine surfaces</span>
+          <ul>
+            <li><a href="/v1/health">GET /v1/health</a></li>
+            <li><a href="/openapi.json">GET /openapi.json</a></li>
+            <li><a href="/metrics">GET /metrics</a></li>
+            <li><span>POST /mcp</span></li>
+          </ul>
+        </div>
+        <div class="foot-col">
+          <span class="panel-label">elsewhere</span>
+          <ul>
+            <li><a href="https://github.com/jackfield-dev/jackfield" rel="noopener">github</a></li>
+            <li><a href="https://jackfield.dev">jackfield.dev</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="foot-meta">
+      <span>One Rust binary. SQLite. Sandboxed executors. USDC over x402 on Solana.</span>
+      <span class="mono">© 2026 jackfield</span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

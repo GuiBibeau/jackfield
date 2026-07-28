@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>self-hosting — jackfield docs</title>
+<meta name="description" content="Self-host jackfield: one static Rust binary, SQLite, ten environment variables. Boot sequence, Docker, metrics, and durability notes.">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/assets/style.css">
+<script defer src="/assets/app.js"></script>
+</head>
+<body data-page="docs">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/" aria-label="jackfield home">
+      <svg class="mark" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="3.5"><circle cx="32" cy="20" r="6.5"/><circle cx="50" cy="20" r="6.5"/><circle cx="14" cy="44" r="6.5"/><circle cx="32" cy="44" r="6.5"/></g><path d="M14 20C14 38 50 26 50 44" stroke="#FF6A1A" stroke-width="4.5" stroke-linecap="round"/><circle cx="14" cy="20" r="7" fill="#FF6A1A"/><circle cx="14" cy="20" r="2.5" fill="#0B0E12"/><circle cx="50" cy="44" r="7" fill="#FF6A1A"/><circle cx="50" cy="44" r="2.5" fill="#0B0E12"/></svg>
+      <span class="wordmark">jackfield</span>
+    </a>
+    <nav class="primary-nav" aria-label="Primary">
+      <a href="/catalog/">catalog</a>
+      <a href="/console/">console</a>
+      <a href="/docs/" aria-current="page">docs</a>
+      <a href="https://github.com/jackfield-dev/jackfield" rel="noopener">github</a>
+    </nav>
+  </div>
+</header>
+
+<div class="docs-layout wrap">
+  <aside class="docs-nav">
+    <nav aria-label="Documentation">
+      <span class="panel-label">docs</span>
+      <ul>
+        <li><a href="/docs/">overview</a></li>
+        <li><a href="/docs/quickstart.html">quickstart</a></li>
+        <li><a href="/docs/rest-api.html">rest api</a></li>
+        <li><a href="/docs/mcp.html">mcp</a></li>
+        <li><a href="/docs/x402.html">x402 payments</a></li>
+        <li><a href="/docs/self-hosting.html" aria-current="page">self-hosting</a></li>
+      </ul>
+    </nav>
+  </aside>
+
+  <main id="main" class="docs-content">
+    <h1>Self-hosting.</h1>
+    <p class="lead">One process, one static Rust binary, portal and catalog embedded, SQLite for state. Idle RSS target is under 30 MB — a shared-cpu-1x on fly.io or a $4 Hetzner box runs it with room left over. The binary is the deployment pipeline.</p>
+
+    <h2 id="run">Build and run</h2>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>shell</span></figcaption>
+      <pre><code>cargo build --release
+./target/release/jackfield
+# boot log prints: the seeded dev key (100,000 credits),
+# the admin token, and the dev pay token</code></pre>
+    </figure>
+    <p>Flags: <code>--port &lt;n&gt;</code> overrides the listen port; <code>--validate</code> checks every catalog manifest and exits 1 listing every problem — wire it into CI.</p>
+
+    <h2 id="env">Environment variables</h2>
+    <div class="table-scroll">
+      <table class="data">
+        <thead><tr><th scope="col">var</th><th scope="col">default</th><th scope="col">notes</th></tr></thead>
+        <tbody>
+          <tr><td><code>JF_PORT</code></td><td class="mono">8402</td><td>Listen port.</td></tr>
+          <tr><td><code>JF_DB_PATH</code></td><td class="mono">./data/jackfield.db</td><td>SQLite path; directory auto-created.</td></tr>
+          <tr><td><code>JF_DEV_MODE</code></td><td class="mono">1</td><td>Seeds a key, enables the dev facilitator and open key creation. Set 0 in production.</td></tr>
+          <tr><td><code>JF_ADMIN_TOKEN</code></td><td class="mono">random at boot (printed)</td><td>Admin endpoints and production key creation.</td></tr>
+          <tr><td><code>JF_FACILITATOR_URL</code></td><td class="mono">(empty)</td><td>x402 facilitator base URL. Empty + dev mode = built-in dev facilitator.</td></tr>
+          <tr><td><code>JF_PAYTO</code></td><td class="mono">11111111111111111111111111111111</td><td>Solana address receiving USDC. Set yours.</td></tr>
+          <tr><td><code>JF_NETWORK</code></td><td class="mono">solana</td><td>x402 network id: <code>solana</code> | <code>solana-devnet</code>.</td></tr>
+          <tr><td><code>JF_RPC_URL</code></td><td class="mono">https://api.mainnet-beta.solana.com</td><td>Upstream for the <code>solana_rpc</code> tools.</td></tr>
+          <tr><td><code>JF_ALLOW_PRIVATE</code></td><td class="mono">0</td><td>Disables the SSRF private-range block. Local dev only. Really.</td></tr>
+          <tr><td><code>JF_LOG_FORMAT</code></td><td class="mono">pretty</td><td><code>json</code> in production.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="boot">Boot sequence</h2>
+    <ol>
+      <li>Load config; init tracing.</li>
+      <li>Open/migrate SQLite (WAL mode, 5 s busy timeout).</li>
+      <li>Load and validate the catalog from <code>./catalog/*.json</code> — the catalog is also embedded in the binary as a fallback when the directory is missing. An invalid manifest logs a warning and is skipped.</li>
+      <li>Build the OpenAPI document (cached).</li>
+      <li>Dev mode with an empty key table: seed the dev key.</li>
+      <li>Serve. Graceful shutdown on SIGINT/SIGTERM.</li>
+    </ol>
+
+    <h2 id="docker">Docker</h2>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>Dockerfile</span></figcaption>
+      <pre><code>FROM rust:1-slim AS build
+WORKDIR /src
+COPY . .
+RUN cargo build --release
+
+FROM gcr.io/distroless/cc
+COPY --from=build /src/target/release/jackfield /jackfield
+ENV JF_DB_PATH=/data/jackfield.db
+EXPOSE 8402
+ENTRYPOINT ["/jackfield"]</code></pre>
+    </figure>
+    <p>Assets and catalog are embedded — the binary is the only artifact to copy. Mount a volume at <code>/data</code> for the database.</p>
+
+    <h2 id="observability">Observability</h2>
+    <p>Every invocation writes an audit row: id, timestamp, key, tool, status, HTTP status, credits, latency, error code, source, sizes, request id. <code>GET /metrics</code> serves Prometheus text:</p>
+    <ul>
+      <li><code>invocations_total{tool,status}</code></li>
+      <li><code>invoke_latency_ms</code> histogram — buckets 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000</li>
+      <li><code>credits_charged_micro_total</code></li>
+      <li><code>payments_total{network,outcome}</code></li>
+      <li><code>http_requests_total{route,code}</code></li>
+      <li>process uptime gauge</li>
+    </ul>
+    <p>Logs are pretty by default, JSON with <code>JF_LOG_FORMAT=json</code>; each request runs in a span carrying its request id.</p>
+
+    <h2 id="durability">Durability and scale</h2>
+    <ul>
+      <li><strong>Backups:</strong> SQLite in WAL mode pairs well with <a href="https://litestream.io" rel="noopener">Litestream</a> for continuous replication to object storage.</li>
+      <li><strong>Horizontal path:</strong> the ledger SQL is deliberately plain — moving keys/credits to Postgres later is a connection-string change, not a redesign.</li>
+      <li><strong>Cost math:</strong> one instance handles a small fleet of agents. fly.io shared-cpu-1x or a $4/mo Hetzner CX instance; the 30 MB idle RSS leaves the rest of the box to you.</li>
+    </ul>
+
+    <h2 id="isolation">Isolation model</h2>
+    <ul>
+      <li><strong>Tier 0 — builtin:</strong> vetted pure-Rust handlers. Args JSON capped at 64 KiB, output at 256 KiB (truncated results say so). Panics are caught.</li>
+      <li><strong>Tier 1 — http:</strong> egress only to the manifest's own host — the manifest is the allowlist. Scheme must be http/https; every hop resolved and checked; loopback, RFC1918, link-local, CGNAT, ULA and multicast denied; max 3 redirects re-checked per hop; 512 KiB response cap; 5 s connect timeout.</li>
+      <li><strong>Tier 2 — wasm:</strong> reserved slot for third-party tools; currently returns a clear <code>unimplemented</code> error.</li>
+    </ul>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="/" aria-label="jackfield home">
+          <svg class="mark" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="3.5"><circle cx="32" cy="20" r="6.5"/><circle cx="50" cy="20" r="6.5"/><circle cx="14" cy="44" r="6.5"/><circle cx="32" cy="44" r="6.5"/></g><path d="M14 20C14 38 50 26 50 44" stroke="#FF6A1A" stroke-width="4.5" stroke-linecap="round"/><circle cx="14" cy="20" r="7" fill="#FF6A1A"/><circle cx="14" cy="20" r="2.5" fill="#0B0E12"/><circle cx="50" cy="44" r="7" fill="#FF6A1A"/><circle cx="50" cy="44" r="2.5" fill="#0B0E12"/></svg>
+          <span class="wordmark">jackfield</span>
+        </a>
+        <p>Jack in once. Reach every tool.</p>
+      </div>
+      <div class="foot-cols">
+        <div class="foot-col">
+          <span class="panel-label">portal</span>
+          <ul>
+            <li><a href="/catalog/">catalog</a></li>
+            <li><a href="/console/">console</a></li>
+            <li><a href="/docs/">docs</a></li>
+          </ul>
+        </div>
+        <div class="foot-col">
+          <span class="panel-label">machine surfaces</span>
+          <ul>
+            <li><a href="/v1/health">GET /v1/health</a></li>
+            <li><a href="/openapi.json">GET /openapi.json</a></li>
+            <li><a href="/metrics">GET /metrics</a></li>
+            <li><span>POST /mcp</span></li>
+          </ul>
+        </div>
+        <div class="foot-col">
+          <span class="panel-label">elsewhere</span>
+          <ul>
+            <li><a href="https://github.com/jackfield-dev/jackfield" rel="noopener">github</a></li>
+            <li><a href="https://jackfield.dev">jackfield.dev</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="foot-meta">
+      <span>One Rust binary. SQLite. Sandboxed executors. USDC over x402 on Solana.</span>
+      <span class="mono">© 2026 jackfield</span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

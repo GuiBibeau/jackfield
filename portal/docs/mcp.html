@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mcp — jackfield docs</title>
+<meta name="description" content="jackfield MCP guide: streamable-HTTP endpoint at POST /mcp, auth, initialize, tools/list, tools/call, and client configuration.">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/assets/style.css">
+<script defer src="/assets/app.js"></script>
+</head>
+<body data-page="docs">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/" aria-label="jackfield home">
+      <svg class="mark" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="3.5"><circle cx="32" cy="20" r="6.5"/><circle cx="50" cy="20" r="6.5"/><circle cx="14" cy="44" r="6.5"/><circle cx="32" cy="44" r="6.5"/></g><path d="M14 20C14 38 50 26 50 44" stroke="#FF6A1A" stroke-width="4.5" stroke-linecap="round"/><circle cx="14" cy="20" r="7" fill="#FF6A1A"/><circle cx="14" cy="20" r="2.5" fill="#0B0E12"/><circle cx="50" cy="44" r="7" fill="#FF6A1A"/><circle cx="50" cy="44" r="2.5" fill="#0B0E12"/></svg>
+      <span class="wordmark">jackfield</span>
+    </a>
+    <nav class="primary-nav" aria-label="Primary">
+      <a href="/catalog/">catalog</a>
+      <a href="/console/">console</a>
+      <a href="/docs/" aria-current="page">docs</a>
+      <a href="https://github.com/jackfield-dev/jackfield" rel="noopener">github</a>
+    </nav>
+  </div>
+</header>
+
+<div class="docs-layout wrap">
+  <aside class="docs-nav">
+    <nav aria-label="Documentation">
+      <span class="panel-label">docs</span>
+      <ul>
+        <li><a href="/docs/">overview</a></li>
+        <li><a href="/docs/quickstart.html">quickstart</a></li>
+        <li><a href="/docs/rest-api.html">rest api</a></li>
+        <li><a href="/docs/mcp.html" aria-current="page">mcp</a></li>
+        <li><a href="/docs/x402.html">x402 payments</a></li>
+        <li><a href="/docs/self-hosting.html">self-hosting</a></li>
+      </ul>
+    </nav>
+  </aside>
+
+  <main id="main" class="docs-content">
+    <h1>MCP.</h1>
+    <p class="lead">One streamable-HTTP endpoint: <code>POST /mcp</code>. Stateless — one JSON-RPC 2.0 message per POST, answered as <code>application/json</code>. Every catalog tool lists with its JSON Schema and price; <code>tools/call</code> runs the same invoke pipeline as REST, same metering, same audit trail.</p>
+
+    <h2 id="connect">Connect a client</h2>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>claude code</span></figcaption>
+      <pre><code>claude mcp add --transport http jackfield https://api.jackfield.dev/mcp \
+  --header "Authorization: Bearer jf_sk_…"</code></pre>
+    </figure>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>mcp config json</span></figcaption>
+      <pre><code>{
+  "mcpServers": {
+    "jackfield": {
+      "type": "http",
+      "url": "https://api.jackfield.dev/mcp",
+      "headers": { "Authorization": "Bearer jf_sk_…" }
+    }
+  }
+}</code></pre>
+    </figure>
+    <p>Auth is <code>Authorization: Bearer &lt;key&gt;</code> or, for clients that can't set headers, <code>?key=jf_sk_…</code> as a query parameter. The <a href="/console/">console</a> generates both snippets with your stored key filled in.</p>
+
+    <h2 id="methods">Supported methods</h2>
+    <div class="table-scroll">
+      <table class="data">
+        <thead><tr><th scope="col">method</th><th scope="col">behavior</th></tr></thead>
+        <tbody>
+          <tr><td><code>initialize</code></td><td>Echoes your <code>protocolVersion</code>; capabilities <code>{"tools": {}}</code>; serverInfo <code>{"name":"jackfield","version":…}</code>. Returns an <code>Mcp-Session-Id</code> header.</td></tr>
+          <tr><td><code>notifications/initialized</code></td><td><code>202</code>, empty body.</td></tr>
+          <tr><td><code>ping</code></td><td><code>{}</code>.</td></tr>
+          <tr><td><code>tools/list</code></td><td>All tools as <code>{name, description, inputSchema}</code>. Description format: <em>title — description (cost: N credits)</em>.</td></tr>
+          <tr><td><code>tools/call</code></td><td><code>params: {name, arguments}</code> → the invoke pipeline.</td></tr>
+          <tr><td>anything else</td><td>JSON-RPC error <code>-32601</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><code>GET /mcp</code> → <code>405</code>. This endpoint speaks POST only.</p>
+
+    <h2 id="initialize">initialize</h2>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>request</span></figcaption>
+      <pre><code>curl -s https://api.jackfield.dev/mcp \
+  -H 'Authorization: Bearer jf_sk_…' \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize",
+       "params":{"protocolVersion":"2025-03-26","capabilities":{},
+                 "clientInfo":{"name":"curl","version":"0"}}}'</code></pre>
+    </figure>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>response</span></figcaption>
+      <pre><code>{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "protocolVersion": "2025-03-26",
+    "capabilities": { "tools": {} },
+    "serverInfo": { "name": "jackfield", "version": "0.1.0" }
+  }
+}</code></pre>
+    </figure>
+
+    <h2 id="tools-list">tools/list</h2>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>request</span></figcaption>
+      <pre><code>{"jsonrpc":"2.0","id":2,"method":"tools/list"}</code></pre>
+    </figure>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>response (truncated)</span></figcaption>
+      <pre><code>{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "tools": [
+      {
+        "name": "text_uppercase",
+        "description": "Uppercase text — Convert text to UPPERCASE. (cost: 1 credits)",
+        "inputSchema": {
+          "type": "object",
+          "properties": { "text": { "type": "string", "description": "Input text" } },
+          "required": ["text"],
+          "additionalProperties": false
+        }
+      }
+    ]
+  }
+}</code></pre>
+    </figure>
+
+    <h2 id="tools-call">tools/call</h2>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>request</span></figcaption>
+      <pre><code>{"jsonrpc":"2.0","id":3,"method":"tools/call",
+ "params":{"name":"text_uppercase","arguments":{"text":"hello"}}}</code></pre>
+    </figure>
+    <figure class="codeblock">
+      <figcaption class="codeblock-head"><span>response</span></figcaption>
+      <pre><code>{
+  "jsonrpc": "2.0",
+  "id": 3,
+  "result": {
+    "content": [
+      { "type": "text", "text": "{\n  \"text\": \"HELLO\"\n}" }
+    ],
+    "isError": false
+  }
+}</code></pre>
+    </figure>
+    <p>Tool and billing errors come back with <code>isError: true</code> and the error message as text — including top-up instructions when credits run out, so your agent knows what to do next without a human reading logs.</p>
+
+    <h2 id="notes">Notes</h2>
+    <ul>
+      <li>Calls made over MCP are recorded with <code>source: "mcp"</code> in <a href="/docs/rest-api.html#usage">usage</a>.</li>
+      <li>Pricing is identical to REST — the price is stated in each tool's description string.</li>
+      <li>Rate limits apply per key: 20 req/s, burst 60.</li>
+    </ul>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="/" aria-label="jackfield home">
+          <svg class="mark" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="3.5"><circle cx="32" cy="20" r="6.5"/><circle cx="50" cy="20" r="6.5"/><circle cx="14" cy="44" r="6.5"/><circle cx="32" cy="44" r="6.5"/></g><path d="M14 20C14 38 50 26 50 44" stroke="#FF6A1A" stroke-width="4.5" stroke-linecap="round"/><circle cx="14" cy="20" r="7" fill="#FF6A1A"/><circle cx="14" cy="20" r="2.5" fill="#0B0E12"/><circle cx="50" cy="44" r="7" fill="#FF6A1A"/><circle cx="50" cy="44" r="2.5" fill="#0B0E12"/></svg>
+          <span class="wordmark">jackfield</span>
+        </a>
+        <p>Jack in once. Reach every tool.</p>
+      </div>
+      <div class="foot-cols">
+        <div class="foot-col">
+          <span class="panel-label">portal</span>
+          <ul>
+            <li><a href="/catalog/">catalog</a></li>
+            <li><a href="/console/">console</a></li>
+            <li><a href="/docs/">docs</a></li>
+          </ul>
+        </div>
+        <div class="foot-col">
+          <span class="panel-label">machine surfaces</span>
+          <ul>
+            <li><a href="/v1/health">GET /v1/health</a></li>
+            <li><a href="/openapi.json">GET /openapi.json</a></li>
+            <li><a href="/metrics">GET /metrics</a></li>
+            <li><span>POST /mcp</span></li>
+          </ul>
+        </div>
+        <div class="foot-col">
+          <span class="panel-label">elsewhere</span>
+          <ul>
+            <li><a href="https://github.com/jackfield-dev/jackfield" rel="noopener">github</a></li>
+            <li><a href="https://jackfield.dev">jackfield.dev</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="foot-meta">
+      <span>One Rust binary. SQLite. Sandboxed executors. USDC over x402 on Solana.</span>
+      <span class="mono">© 2026 jackfield</span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

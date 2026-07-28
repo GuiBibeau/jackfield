@@ -1,0 +1,107 @@
+[
+  {
+    "name": "text_upper",
+    "title": "Uppercase text",
+    "description": "Convert text to UPPERCASE.",
+    "category": "text",
+    "tags": ["text", "transform"],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "text": { "type": "string", "description": "Input text" }
+      },
+      "required": ["text"],
+      "additionalProperties": false
+    },
+    "examples": [{ "args": { "text": "hello" } }],
+    "executor": { "kind": "builtin", "handler": "text_transform", "config": { "op": "upper" } }
+  },
+  {
+    "name": "math_eval",
+    "title": "Evaluate a math expression",
+    "description": "Safely evaluate an arithmetic expression with optional variables.",
+    "category": "math",
+    "tags": ["math", "calculator"],
+    "price_credits": 1,
+    "timeout_ms": 5000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "expression": { "type": "string", "description": "Expression, e.g. '2*(3+4)'" },
+        "variables": {
+          "type": "object",
+          "description": "Variable values by name",
+          "additionalProperties": { "type": "number" }
+        }
+      },
+      "required": ["expression"],
+      "additionalProperties": false
+    },
+    "examples": [{ "args": { "expression": "2*(3+4)" } }],
+    "executor": { "kind": "builtin", "handler": "math_eval", "config": {} }
+  },
+  {
+    "name": "fixture_weather",
+    "title": "Fixture weather lookup",
+    "description": "HTTP fixture tool used only in tests; never invoked over the network.",
+    "category": "weather",
+    "tags": ["weather", "fixture"],
+    "price_credits": 5,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "latitude": { "type": "number", "description": "Latitude in decimal degrees" },
+        "longitude": { "type": "number", "description": "Longitude in decimal degrees" },
+        "days": { "type": "integer", "description": "Optional forecast days" }
+      },
+      "required": ["latitude", "longitude"],
+      "additionalProperties": false
+    },
+    "examples": [{ "args": { "latitude": 46.8, "longitude": -71.2 } }],
+    "executor": {
+      "kind": "http",
+      "config": {
+        "method": "GET",
+        "url": "https://api.open-meteo.com/v1/forecast?latitude={latitude}&longitude={longitude}&current_weather=true",
+        "headers": { "User-Agent": "jackfield/0.1 (tool-gateway)" },
+        "query": { "days": "{days?}" },
+        "body": null,
+        "response": { "pick": "/current_weather", "max_bytes": 65536 }
+      }
+    }
+  },
+  {
+    "name": "fixture_get_balance",
+    "title": "Fixture Solana balance",
+    "description": "solana_rpc fixture used only in tests.",
+    "category": "solana",
+    "tags": ["solana", "fixture"],
+    "price_credits": 3,
+    "timeout_ms": 10000,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "address": { "type": "string", "description": "Base58 account address" },
+        "commitment": {
+          "type": "string",
+          "description": "Commitment level",
+          "enum": ["processed", "confirmed", "finalized"]
+        }
+      },
+      "required": ["address"],
+      "additionalProperties": false
+    },
+    "examples": [{ "args": { "address": "11111111111111111111111111111111" } }],
+    "executor": {
+      "kind": "builtin",
+      "handler": "solana_rpc",
+      "config": {
+        "method": "getBalance",
+        "params": ["{address}", { "commitment": "{commitment?finalized}" }]
+      }
+    }
+  }
+]
