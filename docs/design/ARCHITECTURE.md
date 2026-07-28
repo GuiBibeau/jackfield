@@ -12,7 +12,8 @@ Design goals, in priority order:
 1. **Great agentic experience** — self-describing API, JSON-Schema'd tools, MCP endpoint, precise errors.
 2. **Observability** — every invocation recorded (SQLite), Prometheus `/metrics`, usage APIs for dashboards.
 3. **Isolation** — sandboxed execution tiers, SSRF guards, strict timeouts and size caps, per-key rate limits.
-4. **Cheap + fast** — single static Rust binary, embedded portal assets, SQLite. Runs on a $5 VPS. Idle RSS target < 30 MB.
+4. **Cheap + fast** — single static Rust binary, embedded portal assets; state in PostgreSQL
+   (managed free tier or a container on the same box). Gateway runs on a $5 VPS. Idle RSS target < 30 MB.
 5. **Machine-native payments** — prepaid credits + x402 (HTTP 402) pay-per-call, USDC on Solana. An agent with no account can pay per request.
 
 ## Runtime shape
@@ -30,8 +31,12 @@ One Rust binary (`jackfield`), one process:
                     │  ├─ Executors: builtin | http   (wasm: v2)   │
                     │  ├─ Billing: keys, credits ledger, x402      │
                     │  └─ Obs: invocation audit log, metrics reg   │
-                    │        SQLite (rusqlite, WAL)                │
+                    │        PostgreSQL (sqlx pool)                │
                     └──────────────────────────────────────────────┘
+
+**Why Postgres (not SQLite):** the credits ledger is shared, money-bearing state; the gateway must
+scale to N replicas behind a load balancer with one source of truth, and a ledger is the worst
+thing to migrate later. The binary stays static and stateless — all state is in PG.
 ```
 
 ## Crate layout (single crate, binary name `jackfield`)
@@ -42,7 +47,7 @@ src/
   main.rs            — clap-less arg parsing (env + simple flags: --validate, --port), tracing init, serve
   config.rs          — Config from env (see below), Dev mode
   state.rs           — AppState { config, catalog, db, http_client, metrics, started_at }
-  db.rs              — rusqlite: pool = Vec<Mutex<Connection>> or single Mutex<Connection>; WAL; migrations inline
+  db.rs              — sqlx PgPool (max 10 conns); embedded migrations (sqlx::migrate! on ./migrations)
   error.rs           — ApiError enum -> IntoResponse with the error envelope from API_CONTRACT.md
   catalog/
     mod.rs           — Catalog { tools: Vec<Arc<ToolManifest>>, by_name: HashMap }, load + validate
@@ -72,7 +77,9 @@ src/
 ## Allowed dependencies (pin to these; minor versions free)
 
 tokio (rt-multi-thread, macros, net, time, signal), axum 0.8, tower, tower-http (cors, trace),
-serde, serde_json, serde_yaml, rusqlite (bundled), uuid (v4, v7, serde), chrono (serde), chrono-tz,
+serde, serde_json, serde_yaml, sqlx (runtime-tokio, tls-rustls, postgres, chrono, uuid, migrate —
+runtime query API only, NO query!/query_as! compile-time macros so builds don't need a live DB),
+uuid (v4, v7, serde), chrono (serde), chrono-tz,
 tracing, tracing-subscriber (env-filter, fmt, json), reqwest (default-features=false; rustls-tls,
 json, gzip), jsonschema, sha1, sha2, md-5, hmac, crc32fast, hex, base64, bs58, ed25519-dalek (rand_core),
 rand 0.8, regex, percent-encoding, url, pulldown-cmark, similar, semver, cron, csv, qrcode,
@@ -95,7 +102,7 @@ resolve tool -> authn (Bearer key | X-PAYMENT | anonymous)
   -> respond with envelope + X-Request-Id (uuid v7) + X-Credits-Charged headers
 ```
 
-Charges are **atomic** with the ledger: `UPDATE keys SET balance_micro = balance_micro - ?1 WHERE id=?2 AND balance_micro >= ?1`
+Charges are **atomic** with the ledger: `UPDATE keys SET balance_micro = balance_micro - $1 WHERE id=$2 AND balance_micro >= $1`
 then insert ledger row in the same transaction; if 0 rows updated -> 402.
 
 ## Isolation model
@@ -135,7 +142,7 @@ then insert ledger row in the same transaction; if 0 rows updated -> 402.
 | var | default | notes |
 |---|---|---|
 | JF_PORT | 8402 | |
-| JF_DB_PATH | ./data/jackfield.db | dir auto-created |
+| JF_DATABASE_URL | postgres://jackfield:jackfield@127.0.0.1:5433/jackfield | sqlx PgPool; migrations run at boot |
 | JF_DEV_MODE | 1 | seeds key, enables dev facilitator + open key creation |
 | JF_ADMIN_TOKEN | random at boot (printed) | admin endpoints |
 | JF_FACILITATOR_URL | (empty) | x402 facilitator base URL |
@@ -151,7 +158,7 @@ backend agent will receive the final name and must use it consistently.)`
 ## Boot sequence
 
 1. Load config; init tracing.
-2. Open/migrate SQLite (WAL, busy_timeout 5s).
+2. Connect PgPool (retry ~10s with backoff so `docker compose up` ordering doesn't matter); run embedded migrations.
 3. Load + validate catalog from `./catalog/*.json` (also embedded via include_dir as fallback when
    the dir is missing — embed the catalog dir too). Invalid manifest => log warn + skip; `--validate` flag => exit 1 listing every problem.
 4. Build OpenAPI doc (cached Arc<String>).
@@ -161,5 +168,6 @@ backend agent will receive the final name and must use it consistently.)`
 ## Deployment story (docs agent)
 
 Dockerfile: multi-stage, `FROM rust:1-slim` build -> `FROM gcr.io/distroless/cc` (or debian:stable-slim)
-run stage, copy binary only (assets embedded). README cost math: shared-cpu-1x fly.io / $4 Hetzner.
-SQLite + Litestream note for durability; horizontal path: move ledger to Postgres later (same SQL).
+run stage, copy binary only (assets embedded). docker-compose.yml: gateway + postgres:16-alpine.
+README cost math: gateway on shared-cpu-1x fly.io / $4 Hetzner; Postgres = managed free tier
+(Neon/Supabase) or the same box's container. Horizontal scale: N stateless gateway replicas, one PG.

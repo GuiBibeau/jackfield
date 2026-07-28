@@ -1,0 +1,18 @@
+# Build context = source + embedded assets (src, catalog, portal, Cargo.*).
+# Everything else stays out of the image build.
+.git
+.gitignore
+target
+data
+*.db
+*.db-wal
+*.db-shm
+.env
+docs
+examples
+README.md
+BRAND.md
+LICENSE
+Makefile
+Dockerfile
+.dockerignore
