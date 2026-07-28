@@ -3,7 +3,6 @@
 
 IMAGE ?= jackfield:latest
 PORT  ?= 8402
-VOLUME ?= jackfield-data
 
 .PHONY: build run test validate docker-build docker-run clean
 
@@ -27,9 +26,9 @@ validate:
 docker-build:
 	docker build -t $(IMAGE) .
 
-## docker-run: run the image; SQLite lives on the named volume
+## docker-run: gateway + postgres via compose
 docker-run:
-	docker run --rm -p $(PORT):8402 -v $(VOLUME):/data $(IMAGE)
+	docker compose up
 
 ## clean: drop build artifacts (leaves ./data alone)
 clean:

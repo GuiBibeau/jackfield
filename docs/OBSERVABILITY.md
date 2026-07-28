@@ -17,7 +17,7 @@ stdout/journald.
 
 ## The invocation audit log
 
-Each call writes one row to the `invocations` table in SQLite:
+Each call writes one row to the `invocations` table in PostgreSQL:
 
 | column | type/values | notes |
 |---|---|---|
@@ -36,7 +36,7 @@ Each call writes one row to the `invocations` table in SQLite:
 | `request_id` | UUID v7 | matches `X-Request-Id` |
 
 Sensitive handlers are marked no-audit-args (e.g. `password_strength` never
-logs its input). The DB is yours — `sqlite3 data/jackfield.db` and query away.
+logs its input). The DB is yours — `psql "$JF_DATABASE_URL"` and query away.
 
 ## GET /metrics — Prometheus
 

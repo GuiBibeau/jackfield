@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>self-hosting — jackfield docs</title>
-<meta name="description" content="Self-host jackfield: one static Rust binary, SQLite, ten environment variables. Boot sequence, Docker, metrics, and durability notes.">
+<meta name="description" content="Self-host jackfield: one static Rust binary, PostgreSQL for state, ten environment variables. Boot sequence, Docker Compose, metrics, and durability notes.">
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
 <link rel="stylesheet" href="/assets/style.css">
 <script defer src="/assets/app.js"></script>
@@ -44,12 +44,13 @@
 
   <main id="main" class="docs-content">
     <h1>Self-hosting.</h1>
-    <p class="lead">One process, one static Rust binary, portal and catalog embedded, SQLite for state. Idle RSS target is under 30 MB — a shared-cpu-1x on fly.io or a $4 Hetzner box runs it with room left over. The binary is the deployment pipeline.</p>
+    <p class="lead">One process, one static Rust binary, portal and catalog embedded, state in PostgreSQL. Idle RSS target is under 30 MB — a shared-cpu-1x on fly.io or a $4 Hetzner box runs the gateway with room left over; Postgres is a managed free tier or a container on the same box. The binary is the deployment pipeline.</p>
 
     <h2 id="run">Build and run</h2>
     <figure class="codeblock">
       <figcaption class="codeblock-head"><span>shell</span></figcaption>
-      <pre><code>cargo build --release
+      <pre><code>docker compose up -d postgres   # or point JF_DATABASE_URL at any Postgres
+cargo build --release
 ./target/release/jackfield
 # boot log prints: the seeded dev key (100,000 credits),
 # the admin token, and the dev pay token</code></pre>
@@ -62,7 +63,7 @@
         <thead><tr><th scope="col">var</th><th scope="col">default</th><th scope="col">notes</th></tr></thead>
         <tbody>
           <tr><td><code>JF_PORT</code></td><td class="mono">8402</td><td>Listen port.</td></tr>
-          <tr><td><code>JF_DB_PATH</code></td><td class="mono">./data/jackfield.db</td><td>SQLite path; directory auto-created.</td></tr>
+          <tr><td><code>JF_DATABASE_URL</code></td><td class="mono">postgres://jackfield:jackfield@127.0.0.1:5433/jackfield</td><td>PostgreSQL connection string; migrations run at boot.</td></tr>
           <tr><td><code>JF_DEV_MODE</code></td><td class="mono">1</td><td>Seeds a key, enables the dev facilitator and open key creation. Set 0 in production.</td></tr>
           <tr><td><code>JF_ADMIN_TOKEN</code></td><td class="mono">random at boot (printed)</td><td>Admin endpoints and production key creation.</td></tr>
           <tr><td><code>JF_FACILITATOR_URL</code></td><td class="mono">(empty)</td><td>x402 facilitator base URL. Empty + dev mode = built-in dev facilitator.</td></tr>
@@ -78,7 +79,7 @@
     <h2 id="boot">Boot sequence</h2>
     <ol>
       <li>Load config; init tracing.</li>
-      <li>Open/migrate SQLite (WAL mode, 5 s busy timeout).</li>
+      <li>Connect to Postgres — retries with backoff for ~10 s so compose ordering does not matter — then run embedded migrations.</li>
       <li>Load and validate the catalog from <code>./catalog/*.json</code> — the catalog is also embedded in the binary as a fallback when the directory is missing. An invalid manifest logs a warning and is skipped.</li>
       <li>Build the OpenAPI document (cached).</li>
       <li>Dev mode with an empty key table: seed the dev key.</li>
@@ -87,19 +88,12 @@
 
     <h2 id="docker">Docker</h2>
     <figure class="codeblock">
-      <figcaption class="codeblock-head"><span>Dockerfile</span></figcaption>
-      <pre><code>FROM rust:1-slim AS build
-WORKDIR /src
-COPY . .
-RUN cargo build --release
-
-FROM gcr.io/distroless/cc
-COPY --from=build /src/target/release/jackfield /jackfield
-ENV JF_DB_PATH=/data/jackfield.db
-EXPOSE 8402
-ENTRYPOINT ["/jackfield"]</code></pre>
+      <figcaption class="codeblock-head"><span>shell</span></figcaption>
+      <pre><code># the repo ships a compose file: gateway + postgres:16-alpine
+docker compose up
+# gateway on :8402, Postgres on a named volume, healthchecked</code></pre>
     </figure>
-    <p>Assets and catalog are embedded — the binary is the only artifact to copy. Mount a volume at <code>/data</code> for the database.</p>
+    <p>Assets and catalog are embedded — the binary is the only artifact in the runtime image. The gateway is stateless; give it <code>JF_DATABASE_URL</code> and run as many replicas as you like.</p>
 
     <h2 id="observability">Observability</h2>
     <p>Every invocation writes an audit row: id, timestamp, key, tool, status, HTTP status, credits, latency, error code, source, sizes, request id. <code>GET /metrics</code> serves Prometheus text:</p>
@@ -115,8 +109,8 @@ ENTRYPOINT ["/jackfield"]</code></pre>
 
     <h2 id="durability">Durability and scale</h2>
     <ul>
-      <li><strong>Backups:</strong> SQLite in WAL mode pairs well with <a href="https://litestream.io" rel="noopener">Litestream</a> for continuous replication to object storage.</li>
-      <li><strong>Horizontal path:</strong> the ledger SQL is deliberately plain — moving keys/credits to Postgres later is a connection-string change, not a redesign.</li>
+      <li><strong>Backups:</strong> nightly <code>pg_dump</code> covers a prototype; managed Postgres (Neon, Supabase, RDS) does point-in-time recovery for you, or run WAL-G against your own instance.</li>
+      <li><strong>Horizontal path:</strong> the gateway holds no state — run N replicas behind any load balancer against one Postgres; the credit ledger stays consistent because charges are a single atomic UPDATE + ledger insert in one transaction.</li>
       <li><strong>Cost math:</strong> one instance handles a small fleet of agents. fly.io shared-cpu-1x or a $4/mo Hetzner CX instance; the 30 MB idle RSS leaves the rest of the box to you.</li>
     </ul>
 
@@ -167,7 +161,7 @@ ENTRYPOINT ["/jackfield"]</code></pre>
       </div>
     </div>
     <div class="foot-meta">
-      <span>One Rust binary. SQLite. Sandboxed executors. USDC over x402 on Solana.</span>
+      <span>One Rust binary. Postgres for state. Sandboxed executors. USDC over x402 on Solana.</span>
       <span class="mono">© 2026 jackfield</span>
     </div>
   </div>

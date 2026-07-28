@@ -16,20 +16,16 @@ FROM debian:stable-slim
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates \
  && rm -rf /var/lib/apt/lists/* \
- && useradd --system --home /data --shell /usr/sbin/nologin jackfield \
- && mkdir -p /data \
- && chown jackfield:jackfield /data
+ && useradd --system --shell /usr/sbin/nologin jackfield
 
 COPY --from=builder /build/target/release/jackfield /usr/local/bin/jackfield
 
-# SQLite database lives here; mount a volume to keep it.
-VOLUME /data
-
-ENV JF_DB_PATH=/data/jackfield.db \
-    JF_LOG_FORMAT=json
+# The gateway is stateless: all state lives in PostgreSQL (JF_DATABASE_URL).
+ENV JF_LOG_FORMAT=json
 
 # Dev mode defaults to on (seeded key + dev facilitator, printed to stdout).
-# For production, run with -e JF_DEV_MODE=0 and set JF_ADMIN_TOKEN + JF_PAYTO.
+# For production, run with -e JF_DEV_MODE=0 and set JF_ADMIN_TOKEN + JF_PAYTO,
+# and point JF_DATABASE_URL at your Postgres (see docker-compose.yml).
 
 USER jackfield
 EXPOSE 8402

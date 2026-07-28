@@ -13,8 +13,9 @@ One HTTPS jack in front — REST or MCP — and 120+ tools routed behind the pan
 web fetch, Solana RPC, market data, text, crypto, time, JSON, and more. Every
 invocation logged, metered, and sandboxed.
 
-It is one Rust binary. Portal, docs, and catalog are embedded. State is a SQLite
-file. Idle RSS target is under 30 MB. It runs on a $4 VPS, and any agent can pay
+It is one Rust binary. Portal, docs, and catalog are embedded. State lives in
+PostgreSQL, so the gateway itself is stateless and scales to N replicas. Idle
+RSS target is under 30 MB. The gateway runs on a $4 VPS, and any agent can pay
 per call in USDC over x402 with no account — or run on prepaid credits.
 
 Where others sell integration platforms, jackfield is a piece of infrastructure
@@ -81,7 +82,7 @@ One process, one binary, one file of state.
                     │  ├─ Executors: builtin | http   (wasm: v2)   │
                     │  ├─ Billing: keys, credits ledger, x402      │
                     │  └─ Obs: invocation audit log, metrics reg   │
-                    │        SQLite (rusqlite, WAL)                │
+                    │        PostgreSQL (sqlx pool)                │
                     └──────────────────────────────────────────────┘
 ```
 
@@ -197,8 +198,9 @@ Reference and example PromQL: [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md).
 The design goal is a gateway whose infrastructure bill is a rounding error.
 
 - **One static binary.** Portal, docs, and catalog embedded. Nothing else to deploy.
-- **SQLite, not a database server.** WAL mode, one file, `Litestream` for
-  off-site replication if you want it.
+- **PostgreSQL for state, and only state.** The gateway is stateless — a
+  managed free tier (Neon, Supabase) or the shipped `docker-compose.yml`
+  postgres container covers it; the ledger stays consistent at any replica count.
 - **Idle RSS under 30 MB** (design target). Fits the smallest instance every
   cloud sells.
 
@@ -223,7 +225,7 @@ Everything is environment variables, prefix `JF_`:
 | var | default | notes |
 |---|---|---|
 | `JF_PORT` | `8402` | listen port |
-| `JF_DB_PATH` | `./data/jackfield.db` | dir auto-created |
+| `JF_DATABASE_URL` | `postgres://jackfield:jackfield@127.0.0.1:5433/jackfield` | PostgreSQL connection string; migrations run at boot with connect retry |
 | `JF_DEV_MODE` | `1` | seeds a funded key, enables the dev facilitator and open key creation. Set `0` in production |
 | `JF_ADMIN_TOKEN` | random at boot (printed) | auth for admin endpoints |
 | `JF_FACILITATOR_URL` | (empty) | x402 facilitator base URL; empty + dev mode = built-in dev facilitator |
@@ -243,7 +245,7 @@ make run           # dev server, dev mode on
 make test          # cargo test
 make validate      # cargo run -- --validate  (lints every catalog manifest)
 make docker-build  # multi-stage image, binary only
-make docker-run    # runs with SQLite on a named volume
+make docker-run    # docker compose up: gateway + postgres
 ```
 
 Docs live in [docs/](docs/): [API.md](docs/API.md) · [MCP.md](docs/MCP.md) ·

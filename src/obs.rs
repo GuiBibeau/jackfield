@@ -1,7 +1,7 @@
 //! Hand-rolled metrics registry rendered as Prometheus text, plus the
 //! invocation audit writer.
 
-use crate::db::{now_rfc3339, Db};
+use crate::db::Db;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
@@ -147,44 +147,46 @@ pub struct AuditRow<'a> {
     pub request_id: &'a str,
 }
 
-pub fn write_audit(db: &Db, row: &AuditRow<'_>) {
+pub async fn write_audit(db: &Db, row: &AuditRow<'_>) {
     let id = uuid::Uuid::now_v7().to_string();
-    let ts = now_rfc3339();
-    let res = db.with(|conn| {
-        conn.execute(
-            "INSERT INTO invocations (id, ts, key_id, tool, status, http_status, credits_micro, latency_ms, error_code, source, args_bytes, result_bytes, request_id)
-             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13)",
-            rusqlite::params![
-                id,
-                ts,
-                row.key_id,
-                row.tool,
-                row.status,
-                row.http_status,
-                row.credits_micro,
-                row.latency_ms as i64,
-                row.error_code,
-                row.source,
-                row.args_bytes as i64,
-                row.result_bytes as i64,
-                row.request_id,
-            ],
-        )
-    });
+    let res = sqlx::query(
+        "INSERT INTO invocations (id, ts, key_id, tool, status, http_status, credits_micro, latency_ms, error_code, source, args_bytes, result_bytes, request_id)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)",
+    )
+    .bind(&id)
+    .bind(chrono::Utc::now())
+    .bind(row.key_id)
+    .bind(row.tool)
+    .bind(row.status)
+    .bind(row.http_status as i32)
+    .bind(row.credits_micro)
+    .bind(row.latency_ms as i64)
+    .bind(row.error_code)
+    .bind(row.source)
+    .bind(row.args_bytes as i64)
+    .bind(row.result_bytes as i64)
+    .bind(row.request_id)
+    .execute(db.pool())
+    .await;
     if let Err(e) = res {
         tracing::warn!(error = %e, "failed to write invocation audit row");
     }
 }
 
-pub fn write_payment(db: &Db, network: &str, outcome: &str, amount_atomic: &str, tx: Option<&str>, resource: &str) {
+pub async fn write_payment(db: &Db, network: &str, outcome: &str, amount_atomic: &str, tx: Option<&str>, resource: &str) {
     let id = uuid::Uuid::now_v7().to_string();
-    let ts = now_rfc3339();
-    let res = db.with(|conn| {
-        conn.execute(
-            "INSERT INTO payments (id, ts, network, outcome, amount_atomic, tx, resource) VALUES (?1,?2,?3,?4,?5,?6,?7)",
-            rusqlite::params![id, ts, network, outcome, amount_atomic, tx, resource],
-        )
-    });
+    let res = sqlx::query(
+        "INSERT INTO payments (id, ts, network, outcome, amount_atomic, tx, resource) VALUES ($1,$2,$3,$4,$5,$6,$7)",
+    )
+    .bind(&id)
+    .bind(chrono::Utc::now())
+    .bind(network)
+    .bind(outcome)
+    .bind(amount_atomic)
+    .bind(tx)
+    .bind(resource)
+    .execute(db.pool())
+    .await;
     if let Err(e) = res {
         tracing::warn!(error = %e, "failed to write payment row");
     }

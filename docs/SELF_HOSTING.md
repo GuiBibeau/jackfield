@@ -1,9 +1,11 @@
 # Self-hosting
 
-jackfield is one binary and one SQLite file. Hosting it is deliberately boring:
-the whole production footprint is a process, a database file, and a reverse
-proxy for TLS. Idle RSS target is under 30 MB; a $4 VPS is not a compromise,
-it is the design point.
+jackfield is one stateless binary in front of one PostgreSQL database. Hosting
+it is deliberately boring: the production footprint is a process, a Postgres
+(managed free tier or a container on the same box), and a reverse proxy for
+TLS. Idle RSS target is under 30 MB; a $4 VPS is not a compromise, it is the
+design point — and because all state lives in Postgres, N replicas behind a
+load balancer need nothing extra.
 
 ## Production checklist
 
@@ -43,7 +45,7 @@ User=jackfield
 Group=jackfield
 ExecStart=/usr/local/bin/jackfield
 Environment=JF_PORT=8402
-Environment=JF_DB_PATH=/var/lib/jackfield/jackfield.db
+Environment=JF_DATABASE_URL=postgres://jackfield:CHANGE_ME@127.0.0.1:5432/jackfield
 Environment=JF_DEV_MODE=0
 Environment=JF_LOG_FORMAT=json
 Environment=JF_ADMIN_TOKEN=change-me-to-a-long-random-string
@@ -54,7 +56,7 @@ Environment=JF_ADMIN_TOKEN=change-me-to-a-long-random-string
 Restart=on-failure
 RestartSec=2
 
-# Hardening — the process needs the DB dir and outbound network, nothing else.
+# Hardening — the process needs outbound network only; state is in Postgres.
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
@@ -92,8 +94,11 @@ docker run -d --name jackfield \
 
 The image is multi-stage: `rust:1-slim` builds, `debian:stable-slim` runs, and
 only the binary is copied — portal assets and the catalog are embedded at
-compile time. SQLite lives at `/data/jackfield.db` (`JF_DB_PATH` preset in the
-image); keep the `/data` volume or your ledger leaves with the container.
+compile time. The container is stateless: point `JF_DATABASE_URL` at your
+Postgres. The repo ships a `docker-compose.yml` that runs the gateway plus a
+healthchecked `postgres:16-alpine` on a named volume — `docker compose up` is
+the whole stack, and the gateway retries its DB connection at boot so start
+order does not matter.
 
 ## Reverse proxy + TLS
 
@@ -133,35 +138,22 @@ Notes:
   scrape network at the proxy.
 - Invoke bodies cap at 64 KiB server-side; the default proxy body limits are fine.
 
-## Durability: Litestream
+## Durability and backups
 
-SQLite in WAL mode on one box is a single point of failure with excellent
-latency. [Litestream](https://litestream.io) streams the WAL to object storage
-for near-real-time off-site replication, no code changes:
+The ledger is money — treat the database accordingly.
 
-```yaml
-# /etc/litestream.yml
-dbs:
-  - path: /var/lib/jackfield/jackfield.db
-    replicas:
-      - url: s3://your-bucket/jackfield
-```
-
-Run the `litestream` service alongside jackfield. Restore with
-`litestream restore -o jackfield.db s3://your-bucket/jackfield`.
-
-## Backups
-
-Even with replication, take periodic snapshots. Use SQLite's online backup —
-never `cp` a live WAL database:
+- **Managed Postgres** (Neon, Supabase, RDS): point-in-time recovery is their
+  problem; you set `JF_DATABASE_URL` and move on. Free tiers comfortably cover
+  a prototype's write volume (two small rows per invocation).
+- **Your own Postgres:** cron a nightly `pg_dump`:
 
 ```bash
-sqlite3 /var/lib/jackfield/jackfield.db \
-  ".backup '/var/backups/jackfield-$(date +%F).db'"
+pg_dump "$JF_DATABASE_URL" | gzip > /var/backups/jackfield-$(date +%F).sql.gz
 ```
 
-Cron it daily; the file compresses well. To restore: stop the service, put the
-backup at `JF_DB_PATH` (remove any stale `-wal`/`-shm` files), start.
+  For continuous archiving, run [WAL-G](https://github.com/wal-g/wal-g) or
+  `wal-e` against object storage. Restore into a fresh database and point
+  `JF_DATABASE_URL` at it.
 
 ## Upgrades
 
@@ -173,7 +165,10 @@ Database migrations run automatically at boot.
 
 ## Scaling up, eventually
 
-One box goes far: the hot path is an in-process catalog lookup, a JSON Schema
-check, and one or two SQLite statements. When a single writer becomes the
-bottleneck, the documented path is moving the ledger to Postgres — the SQL is
-the same. Until then, enjoy the part where your database is a file.
+One gateway goes far: the hot path is an in-process catalog lookup, a JSON
+Schema check, and one or two short Postgres statements over a warm pool. When
+one instance stops being enough, run more — the gateway holds no state, and
+the atomic charge (single conditional UPDATE + ledger insert per transaction)
+stays correct at any replica count. Postgres becomes the scaling knob, which
+is a well-worn path: connection pooling first, bigger instance second,
+read replicas for the usage dashboards third.

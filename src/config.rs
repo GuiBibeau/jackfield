@@ -3,10 +3,12 @@
 use rand::Rng;
 use std::path::PathBuf;
 
+pub const DEFAULT_DATABASE_URL: &str = "postgres://jackfield:jackfield@127.0.0.1:5433/jackfield";
+
 #[derive(Debug, Clone)]
 pub struct Config {
     pub port: u16,
-    pub db_path: PathBuf,
+    pub database_url: String,
     pub dev_mode: bool,
     pub admin_token: String,
     /// true when the admin token was generated at boot (so we print it).
@@ -53,9 +55,8 @@ impl Config {
         };
         Config {
             port,
-            db_path: PathBuf::from(
-                env_var("JF_DB_PATH").unwrap_or_else(|| "./data/jackfield.db".to_string()),
-            ),
+            database_url: env_var("JF_DATABASE_URL")
+                .unwrap_or_else(|| DEFAULT_DATABASE_URL.to_string()),
             dev_mode: bool_env("JF_DEV_MODE", true),
             admin_token,
             admin_token_generated,
@@ -75,10 +76,10 @@ impl Config {
     }
 
     /// A throwaway config for tests.
-    pub fn for_tests(db_path: PathBuf) -> Config {
+    pub fn for_tests(database_url: String) -> Config {
         Config {
             port: 0,
-            db_path,
+            database_url,
             dev_mode: true,
             admin_token: "test-admin-token".into(),
             admin_token_generated: false,

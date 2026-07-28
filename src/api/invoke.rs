@@ -116,54 +116,76 @@ pub async fn run_invoke(
     let manifest = &tool.manifest;
     let args_bytes = serde_json::to_vec(&args).map(|v| v.len()).unwrap_or(0);
 
-    let finish_err = |key_id: Option<&str>, err: ApiError, charged: i64| -> ApiError {
-        let latency_ms = start.elapsed().as_millis() as u64;
-        let status = err.audit_status();
-        write_audit(
-            &state.db,
-            &AuditRow {
-                key_id,
-                tool: tool_name,
+    struct Auditor<'a> {
+        state: &'a AppState,
+        tool_name: &'a str,
+        args_bytes: usize,
+        source: &'static str,
+        request_id: &'a str,
+        start: Instant,
+    }
+    impl Auditor<'_> {
+        async fn finish_err(&self, key_id: Option<&str>, err: ApiError, charged: i64) -> ApiError {
+            let latency_ms = self.start.elapsed().as_millis() as u64;
+            let status = err.audit_status();
+            write_audit(
+                &self.state.db,
+                &AuditRow {
+                    key_id,
+                    tool: self.tool_name,
+                    status,
+                    http_status: err.status().as_u16(),
+                    credits_micro: charged,
+                    latency_ms,
+                    error_code: Some(err.code()),
+                    source: self.source,
+                    args_bytes: self.args_bytes,
+                    result_bytes: 0,
+                    request_id: self.request_id,
+                },
+            )
+            .await;
+            self.state.metrics.record_invocation(
+                self.tool_name,
                 status,
-                http_status: err.status().as_u16(),
-                credits_micro: charged,
-                latency_ms,
-                error_code: Some(err.code()),
-                source: ctx.source,
-                args_bytes,
-                result_bytes: 0,
-                request_id: &ctx.request_id,
-            },
-        );
-        state
-            .metrics
-            .record_invocation(tool_name, status, latency_ms as f64, charged.max(0) as u64);
-        err
+                latency_ms as f64,
+                charged.max(0) as u64,
+            );
+            err
+        }
+    }
+    let auditor = Auditor {
+        state,
+        tool_name,
+        args_bytes,
+        source: ctx.source,
+        request_id: &ctx.request_id,
+        start,
     };
 
     if args_bytes > ARGS_LIMIT_BYTES {
-        return Err(finish_err(
+        return Err(auditor.finish_err(
             None,
             ApiError::PayloadTooLarge {
                 limit_bytes: ARGS_LIMIT_BYTES,
             },
             0,
-        ));
+        ).await);
     }
 
     // authn: Bearer key (if provided it must be valid)
     let mut key: Option<billing::ApiKeyRecord> = None;
     if let Some(bearer) = &ctx.bearer {
-        match billing::lookup_key(&state.db, bearer) {
+        match billing::lookup_key(&state.db, bearer).await {
             Ok(Some(k)) => key = Some(k),
             Ok(None) => {
-                return Err(finish_err(
+                return Err(auditor.finish_err(
                     None,
                     ApiError::Unauthorized("unknown or malformed API key".into()),
                     0,
-                ))
+                ).await)
             }
-            Err(e) => return Err(finish_err(None, ApiError::Internal(e), 0)),
+            Err(e) => return Err(auditor.finish_err(None, ApiError::Internal(e), 0).await),
         }
     }
 
@@ -183,7 +205,7 @@ pub async fn run_invoke(
     let key_id_owned = key.as_ref().map(|k| k.id.clone());
     let key_id = key_id_owned.as_deref();
     if !allowed {
-        return Err(finish_err(key_id, ApiError::RateLimited, 0));
+        return Err(auditor.finish_err(key_id, ApiError::RateLimited, 0).await);
     }
 
     // validate args against the manifest schema; collect all errors
@@ -196,7 +218,7 @@ pub async fn run_invoke(
         })
         .collect();
     if !errors.is_empty() {
-        return Err(finish_err(key_id, ApiError::InvalidArgs { errors }, 0));
+        return Err(auditor.finish_err(key_id, ApiError::InvalidArgs { errors }, 0).await);
     }
 
     // billing gate
@@ -206,10 +228,10 @@ pub async fn run_invoke(
     let challenge = || x402::challenge_body(state, manifest.price_credits, &resource, &description);
 
     let pay_mode: PayMode = if let Some(k) = &key {
-        match billing::charge(&state.db, &k.id, price_micro, tool_name, &ctx.request_id) {
+        match billing::charge(&state.db, &k.id, price_micro, tool_name, &ctx.request_id).await {
             Ok(true) => PayMode::Key { key_id: k.id.clone() },
             Ok(false) => {
-                return Err(finish_err(
+                return Err(auditor.finish_err(
                     key_id,
                     ApiError::PaymentRequired {
                         code: "insufficient_credits",
@@ -220,9 +242,9 @@ pub async fn run_invoke(
                         challenge: challenge(),
                     },
                     0,
-                ))
+                ).await)
             }
-            Err(e) => return Err(finish_err(key_id, ApiError::Internal(e), 0)),
+            Err(e) => return Err(auditor.finish_err(key_id, ApiError::Internal(e), 0).await),
         }
     } else if let Some(header) = &ctx.payment_header {
         let requirements =
@@ -231,7 +253,7 @@ pub async fn run_invoke(
             Ok(p) => p,
             Err(reason) => {
                 state.metrics.record_payment("unknown", "invalid");
-                return Err(finish_err(
+                return Err(auditor.finish_err(
                     None,
                     ApiError::PaymentRequired {
                         code: "payment_required",
@@ -239,7 +261,7 @@ pub async fn run_invoke(
                         challenge: challenge(),
                     },
                     0,
-                ));
+                ).await);
             }
         };
         match x402::verify(state, &payment, &requirements).await {
@@ -252,8 +274,8 @@ pub async fn run_invoke(
             }
             Err(reason) => {
                 state.metrics.record_payment(&payment.network, "invalid");
-                write_payment(&state.db, &payment.network, "invalid", "0", None, &resource);
-                return Err(finish_err(
+                write_payment(&state.db, &payment.network, "invalid", "0", None, &resource).await;
+                return Err(auditor.finish_err(
                     None,
                     ApiError::PaymentRequired {
                         code: "payment_required",
@@ -261,11 +283,11 @@ pub async fn run_invoke(
                         challenge: challenge(),
                     },
                     0,
-                ));
+                ).await);
             }
         }
     } else {
-        return Err(finish_err(
+        return Err(auditor.finish_err(
             None,
             ApiError::PaymentRequired {
                 code: "payment_required",
@@ -273,7 +295,7 @@ pub async fn run_invoke(
                 challenge: challenge(),
             },
             0,
-        ));
+        ).await);
     };
 
     // execute (timeout enforced inside)
@@ -320,13 +342,14 @@ pub async fn run_invoke(
                             &atomic,
                             tx.as_deref(),
                             &resource,
-                        );
+                        )
+                        .await;
                         payment_response_b64 =
                             Some(x402::encode_payment_response(&settle_result));
                     }
                     Err(reason) => {
                         state.metrics.record_payment(&payment.network, "settle_failed");
-                        write_payment(&state.db, &payment.network, "settle_failed", &atomic, None, &resource);
+                        write_payment(&state.db, &payment.network, "settle_failed", &atomic, None, &resource).await;
                         payment_response_b64 = Some(x402::encode_payment_response(&json!({
                             "success": false,
                             "error": reason,
@@ -350,7 +373,8 @@ pub async fn run_invoke(
                     result_bytes,
                     request_id: &ctx.request_id,
                 },
-            );
+            )
+            .await;
             state
                 .metrics
                 .record_invocation(tool_name, "ok", latency_ms as f64, price_micro as u64);
@@ -366,12 +390,12 @@ pub async fn run_invoke(
             // Refund the reservation; the caller pays nothing for failures.
             if let PayMode::Key { key_id } = &pay_mode {
                 if let Err(re) =
-                    billing::refund(&state.db, key_id, price_micro, tool_name, &ctx.request_id)
+                    billing::refund(&state.db, key_id, price_micro, tool_name, &ctx.request_id).await
                 {
                     tracing::error!(error = %re, key_id = %key_id, "refund failed");
                 }
             }
-            Err(finish_err(key_id, map_exec_error(e, manifest.timeout_ms), 0))
+            Err(auditor.finish_err(key_id, map_exec_error(e, manifest.timeout_ms), 0).await)
         }
     }
 }

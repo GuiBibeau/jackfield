@@ -1,108 +1,68 @@
-//! SQLite access: a small pool of WAL connections behind std mutexes.
-//! All statements are short; contention is negligible at jackfield's scale.
+//! PostgreSQL access: one sqlx PgPool shared across handlers.
+//! Connect retries briefly at boot so `docker compose up` ordering doesn't matter;
+//! embedded migrations run once the pool is up.
 
 use anyhow::Context;
-use rusqlite::Connection;
-use std::path::Path;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Mutex;
+use sqlx::postgres::PgPoolOptions;
+use sqlx::PgPool;
+use std::time::Duration;
 
-const POOL_SIZE: usize = 4;
+pub static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 
-const MIGRATIONS: &str = r#"
-CREATE TABLE IF NOT EXISTS keys (
-    id            TEXT PRIMARY KEY,
-    key_hash      TEXT NOT NULL UNIQUE,
-    key_prefix    TEXT NOT NULL,
-    label         TEXT NOT NULL,
-    balance_micro INTEGER NOT NULL DEFAULT 0,
-    created_at    TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS ledger (
-    id           TEXT PRIMARY KEY,
-    key_id       TEXT,
-    ts           TEXT NOT NULL,
-    kind         TEXT NOT NULL,           -- charge | refund | topup | seed
-    amount_micro INTEGER NOT NULL,        -- signed: negative = debit
-    tool         TEXT,
-    request_id   TEXT,
-    note         TEXT
-);
-CREATE INDEX IF NOT EXISTS idx_ledger_key ON ledger(key_id, ts);
-CREATE TABLE IF NOT EXISTS invocations (
-    id            TEXT PRIMARY KEY,       -- uuid v7
-    ts            TEXT NOT NULL,
-    key_id        TEXT,
-    tool          TEXT NOT NULL,
-    status        TEXT NOT NULL,          -- ok|error|invalid_args|payment_required|timeout|upstream_error
-    http_status   INTEGER NOT NULL,
-    credits_micro INTEGER NOT NULL,
-    latency_ms    INTEGER NOT NULL,
-    error_code    TEXT,
-    source        TEXT NOT NULL,          -- rest | mcp
-    args_bytes    INTEGER NOT NULL,
-    result_bytes  INTEGER NOT NULL,
-    request_id    TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_invocations_ts ON invocations(ts);
-CREATE INDEX IF NOT EXISTS idx_invocations_key_ts ON invocations(key_id, ts);
-CREATE TABLE IF NOT EXISTS payments (
-    id            TEXT PRIMARY KEY,
-    ts            TEXT NOT NULL,
-    network       TEXT NOT NULL,
-    outcome       TEXT NOT NULL,          -- verified | settled | invalid | settle_failed
-    amount_atomic TEXT,
-    tx            TEXT,
-    resource      TEXT
-);
-CREATE INDEX IF NOT EXISTS idx_payments_ts ON payments(ts);
-"#;
+const MAX_CONNECTIONS: u32 = 10;
+const CONNECT_ATTEMPTS: u32 = 6;
 
 pub struct Db {
-    conns: Vec<Mutex<Connection>>,
-    next: AtomicUsize,
+    pool: PgPool,
 }
 
 impl Db {
-    pub fn open(path: &Path) -> anyhow::Result<Db> {
-        if let Some(parent) = path.parent() {
-            if !parent.as_os_str().is_empty() {
-                std::fs::create_dir_all(parent)
-                    .with_context(|| format!("creating db dir {}", parent.display()))?;
+    /// Connect with backoff (~10 s total), then run embedded migrations.
+    pub async fn connect(url: &str) -> anyhow::Result<Db> {
+        let mut delay = Duration::from_millis(500);
+        let mut last_err: Option<sqlx::Error> = None;
+        for attempt in 1..=CONNECT_ATTEMPTS {
+            match PgPoolOptions::new()
+                .max_connections(MAX_CONNECTIONS)
+                .acquire_timeout(Duration::from_secs(5))
+                .connect(url)
+                .await
+            {
+                Ok(pool) => {
+                    MIGRATOR.run(&pool).await.context("running migrations")?;
+                    return Ok(Db { pool });
+                }
+                Err(e) => {
+                    if attempt < CONNECT_ATTEMPTS {
+                        tracing::warn!(attempt, error = %e, "postgres not ready, retrying");
+                        tokio::time::sleep(delay).await;
+                        delay = delay.saturating_mul(2).min(Duration::from_secs(4));
+                    }
+                    last_err = Some(e);
+                }
             }
         }
-        let mut conns = Vec::with_capacity(POOL_SIZE);
-        for i in 0..POOL_SIZE {
-            let conn = Connection::open(path)
-                .with_context(|| format!("opening sqlite db {}", path.display()))?;
-            conn.pragma_update(None, "journal_mode", "WAL")?;
-            conn.pragma_update(None, "synchronous", "NORMAL")?;
-            conn.busy_timeout(std::time::Duration::from_secs(5))?;
-            if i == 0 {
-                conn.execute_batch(MIGRATIONS).context("running migrations")?;
-            }
-            conns.push(Mutex::new(conn));
-        }
-        Ok(Db {
-            conns,
-            next: AtomicUsize::new(0),
-        })
+        Err(anyhow::anyhow!(
+            "could not connect to postgres at the configured JF_DATABASE_URL: {}",
+            last_err.map(|e| e.to_string()).unwrap_or_default()
+        ))
     }
 
-    /// Run a closure against one pooled connection.
-    pub fn with<T>(
-        &self,
-        f: impl FnOnce(&mut Connection) -> rusqlite::Result<T>,
-    ) -> anyhow::Result<T> {
-        let idx = self.next.fetch_add(1, Ordering::Relaxed) % self.conns.len();
-        let mut guard = self.conns[idx]
-            .lock()
-            .map_err(|_| anyhow::anyhow!("db connection mutex poisoned"))?;
-        f(&mut guard).context("sqlite error")
+    /// Wrap an existing pool (tests).
+    pub fn from_pool(pool: PgPool) -> Db {
+        Db { pool }
+    }
+
+    pub fn pool(&self) -> &PgPool {
+        &self.pool
     }
 }
 
+/// RFC3339 with milliseconds, UTC — the API's timestamp format.
+pub fn fmt_ts(dt: chrono::DateTime<chrono::Utc>) -> String {
+    dt.to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+}
+
 pub fn now_rfc3339() -> String {
-    chrono::Utc::now()
-        .to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+    fmt_ts(chrono::Utc::now())
 }

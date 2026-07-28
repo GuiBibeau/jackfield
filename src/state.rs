@@ -21,8 +21,13 @@ pub struct AppState {
 }
 
 impl AppState {
-    pub fn build(config: Config, catalog: Catalog) -> anyhow::Result<AppState> {
-        let db = Db::open(&config.db_path)?;
+    pub async fn build(config: Config, catalog: Catalog) -> anyhow::Result<AppState> {
+        let db = Db::connect(&config.database_url).await?;
+        Self::build_with_db(config, catalog, db)
+    }
+
+    /// Assemble state around an already-connected pool (tests).
+    pub fn build_with_db(config: Config, catalog: Catalog, db: Db) -> anyhow::Result<AppState> {
         let http = reqwest::Client::builder()
             .user_agent(crate::USER_AGENT)
             .connect_timeout(std::time::Duration::from_secs(5))

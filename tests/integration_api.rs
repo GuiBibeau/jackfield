@@ -1,6 +1,8 @@
 //! Axum integration tests against the full router with the fixture catalog:
 //! /v1/health, /v1/tools, plus an end-to-end key -> topup -> invoke loop.
 
+mod common;
+
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use jackfield::catalog::Catalog;
@@ -9,7 +11,7 @@ use jackfield::state::AppState;
 use serde_json::Value;
 use tower::ServiceExt;
 
-fn test_state() -> AppState {
+async fn test_state() -> (AppState, common::TestPg) {
     let fixtures = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/catalog");
     let (catalog, report) = Catalog::load(&fixtures);
     assert!(
@@ -17,11 +19,10 @@ fn test_state() -> AppState {
         "fixture catalog problems: {:?}",
         report.problems
     );
-    let db_path = std::env::temp_dir()
-        .join("jackfield-tests")
-        .join(format!("{}-api.db", uuid::Uuid::new_v4()));
-    std::fs::create_dir_all(db_path.parent().expect("parent")).expect("mkdir");
-    AppState::build(Config::for_tests(db_path), catalog).expect("state")
+    let (db, pg) = common::ephemeral_db().await;
+    let state = AppState::build_with_db(Config::for_tests(pg.url.clone()), catalog, db)
+        .expect("state");
+    (state, pg)
 }
 
 async fn body_json(resp: axum::response::Response) -> Value {
@@ -33,7 +34,7 @@ async fn body_json(resp: axum::response::Response) -> Value {
 
 #[tokio::test]
 async fn health_and_tools() {
-    let state = test_state();
+    let (state, pg) = test_state().await;
     let app = jackfield::api::router(state);
 
     // /v1/health
@@ -139,11 +140,13 @@ async fn health_and_tools() {
     let body = body_json(resp).await;
     let cats = body["categories"].as_array().expect("categories");
     assert!(cats.iter().any(|c| c["name"] == "text" && c["count"] == 1));
+
+    common::drop_db(pg).await;
 }
 
 #[tokio::test]
 async fn invoke_end_to_end_with_key() {
-    let state = test_state();
+    let (state, pg) = test_state().await;
     let app = jackfield::api::router(state);
 
     // Anonymous invoke -> 402 with the x402 challenge body.
@@ -390,4 +393,6 @@ async fn invoke_end_to_end_with_key() {
     assert!(text.contains("invocations_total{tool=\"text_upper\",status=\"ok\"}"));
     assert!(text.contains("invoke_latency_ms_bucket"));
     assert!(text.contains("jackfield_uptime_seconds"));
+
+    common::drop_db(pg).await;
 }

@@ -112,13 +112,13 @@ async fn run(config: Config) -> anyhow::Result<()> {
 
     let dev_mode = config.dev_mode;
     let admin_token_generated = config.admin_token_generated;
-    let state = AppState::build(config, catalog)?;
+    let state = AppState::build(config, catalog).await?;
 
     // Seed a dev key when dev mode is on and no keys exist.
-    if dev_mode && billing::key_count(&state.db)? == 0 {
-        let (plaintext, record) = billing::create_key(&state.db, "dev key")?;
+    if dev_mode && billing::key_count(&state.db).await? == 0 {
+        let (plaintext, record) = billing::create_key(&state.db, "dev key").await?;
         let seed_micro = 100_000 * billing::MICRO_PER_CREDIT;
-        billing::credit(&state.db, &record.id, seed_micro, "seed", "dev mode seed")?;
+        billing::credit(&state.db, &record.id, seed_micro, "seed", "dev mode seed").await?;
         println!("dev key (100000 credits, printed once): {}", plaintext);
     }
     if admin_token_generated {

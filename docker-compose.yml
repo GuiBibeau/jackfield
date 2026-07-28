@@ -1,0 +1,35 @@
+# jackfield — gateway + PostgreSQL.
+# `docker compose up` gives you the whole stack; the gateway retries its
+# database connection at boot, so start order doesn't matter.
+
+services:
+  gateway:
+    build: .
+    ports:
+      - "8402:8402"
+    environment:
+      JF_DATABASE_URL: postgres://jackfield:jackfield@postgres:5432/jackfield
+      JF_LOG_FORMAT: json
+      # Production: set JF_DEV_MODE=0 plus JF_ADMIN_TOKEN and JF_PAYTO.
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: jackfield
+      POSTGRES_PASSWORD: jackfield
+      POSTGRES_DB: jackfield
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jackfield"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  pgdata:

@@ -29,10 +29,11 @@ fn base_url(headers: &HeaderMap) -> String {
     format!("{}://{}", scheme, host)
 }
 
-fn require_key(state: &AppState, headers: &HeaderMap) -> Result<billing::ApiKeyRecord, ApiError> {
+async fn require_key(state: &AppState, headers: &HeaderMap) -> Result<billing::ApiKeyRecord, ApiError> {
     let token = bearer(headers)
         .ok_or_else(|| ApiError::Unauthorized("missing Authorization: Bearer <key>".into()))?;
     billing::lookup_key(&state.db, &token)
+        .await
         .map_err(ApiError::Internal)?
         .ok_or_else(|| ApiError::Unauthorized("unknown or malformed API key".into()))
 }
@@ -56,7 +57,7 @@ pub async fn create_key(
         .and_then(|l| l.as_str())
         .unwrap_or("unnamed")
         .to_string();
-    let (plaintext, record) = billing::create_key(&state.db, &label).map_err(ApiError::Internal)?;
+    let (plaintext, record) = billing::create_key(&state.db, &label).await.map_err(ApiError::Internal)?;
     Ok((
         StatusCode::CREATED,
         Json(json!({
@@ -72,9 +73,9 @@ pub async fn create_key(
 
 /// GET /v1/keys/me
 pub async fn me(State(state): State<AppState>, headers: HeaderMap) -> Result<Json<Value>, ApiError> {
-    let key = require_key(&state, &headers)?;
+    let key = require_key(&state, &headers).await?;
     let (invocations, spent) =
-        billing::key_totals(&state.db, &key.id).map_err(ApiError::Internal)?;
+        billing::key_totals(&state.db, &key.id).await.map_err(ApiError::Internal)?;
     Ok(Json(json!({
         "ok": true,
         "key_id": key.id,
@@ -82,7 +83,7 @@ pub async fn me(State(state): State<AppState>, headers: HeaderMap) -> Result<Jso
         "key_prefix": key.key_prefix,
         "balance_micro": key.balance_micro,
         "balance_credits": key.balance_micro as f64 / billing::MICRO_PER_CREDIT as f64,
-        "created_at": key.created_at,
+        "created_at": crate::db::fmt_ts(key.created_at),
         "totals": {
             "invocations": invocations,
             "credits_spent_micro": spent,
@@ -96,7 +97,7 @@ pub async fn topup(
     headers: HeaderMap,
     body: Option<Json<Value>>,
 ) -> Result<Response, ApiError> {
-    let key = require_key(&state, &headers)?;
+    let key = require_key(&state, &headers).await?;
     let body = body.map(|Json(v)| v).unwrap_or_else(|| json!({}));
     let credits = body
         .get("credits")
@@ -120,9 +121,10 @@ pub async fn topup(
             ));
         }
         let balance = billing::credit(&state.db, &key.id, credited_micro, "topup", "dev topup")
+            .await
             .map_err(ApiError::Internal)?;
         state.metrics.record_payment("dev", "settled");
-        crate::obs::write_payment(&state.db, "dev", "settled", &x402::credits_to_usdc_atomic(credits as u64).to_string(), Some("dev"), &resource);
+        crate::obs::write_payment(&state.db, "dev", "settled", &x402::credits_to_usdc_atomic(credits as u64).to_string(), Some("dev"), &resource).await;
         return Ok(Json(json!({
             "ok": true,
             "credited_micro": credited_micro,
@@ -184,7 +186,7 @@ pub async fn topup(
     let atomic = x402::credits_to_usdc_atomic(credits as u64).to_string();
     let outcome = if settled { "settled" } else { "settle_failed" };
     state.metrics.record_payment(&payment.network, outcome);
-    crate::obs::write_payment(&state.db, &payment.network, outcome, &atomic, Some(&tx), &resource);
+    crate::obs::write_payment(&state.db, &payment.network, outcome, &atomic, Some(&tx), &resource).await;
     if !settled {
         return Err(ApiError::PaymentRequired {
             code: "payment_required",
@@ -193,6 +195,7 @@ pub async fn topup(
         });
     }
     let balance = billing::credit(&state.db, &key.id, credited_micro, "topup", "x402 topup")
+        .await
         .map_err(ApiError::Internal)?;
     let mut resp = Json(json!({
         "ok": true,

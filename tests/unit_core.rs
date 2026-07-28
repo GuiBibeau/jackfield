@@ -1,13 +1,15 @@
 //! Core unit tests: math_eval, template substitution, solana param template,
 //! SSRF detection, charge/refund ledger, x402 dev verify, manifest validation.
 
+mod common;
+
 use jackfield::billing;
 use jackfield::catalog::Catalog;
-use jackfield::db::Db;
 use jackfield::exec::http::{
     deny_reason, substitute_json_template, substitute_string, SubstOutcome,
 };
 use serde_json::{json, Map, Value};
+use sqlx::Row;
 use std::collections::HashMap;
 use std::net::IpAddr;
 use std::path::PathBuf;
@@ -246,45 +248,44 @@ fn ssrf_private_range_detection() {
 
 // ---- atomic charge / refund ledger ---------------------------------------------------
 
-#[test]
-fn charge_and_refund_ledger() {
-    let db = Db::open(&scratch_path("billing.db")).expect("open db");
-    let (plaintext, record) = billing::create_key(&db, "test").expect("create key");
+#[tokio::test]
+async fn charge_and_refund_ledger() {
+    let (db, pg) = common::ephemeral_db().await;
+    let (plaintext, record) = billing::create_key(&db, "test").await.expect("create key");
     assert!(plaintext.starts_with("jf_sk_"));
     assert_eq!(plaintext.len(), "jf_sk_".len() + 26);
 
     // Key lookup round-trips through the sha256 hash.
-    let found = billing::lookup_key(&db, &plaintext).expect("lookup").expect("found");
+    let found = billing::lookup_key(&db, &plaintext).await.expect("lookup").expect("found");
     assert_eq!(found.id, record.id);
-    assert!(billing::lookup_key(&db, "jf_sk_bogus").expect("lookup").is_none());
+    assert!(billing::lookup_key(&db, "jf_sk_bogus").await.expect("lookup").is_none());
 
     // Credit 10 credits.
-    let balance = billing::credit(&db, &record.id, 10_000_000, "topup", "test").expect("credit");
+    let balance = billing::credit(&db, &record.id, 10_000_000, "topup", "test").await.expect("credit");
     assert_eq!(balance, 10_000_000);
 
     // Charge 3 credits -> ok.
-    assert!(billing::charge(&db, &record.id, 3_000_000, "text_upper", "req-1").expect("charge"));
-    assert_eq!(billing::balance(&db, &record.id).expect("balance"), 7_000_000);
+    assert!(billing::charge(&db, &record.id, 3_000_000, "text_upper", "req-1").await.expect("charge"));
+    assert_eq!(billing::balance(&db, &record.id).await.expect("balance"), 7_000_000);
 
     // Charging more than the balance fails atomically and changes nothing.
-    assert!(!billing::charge(&db, &record.id, 8_000_000, "text_upper", "req-2").expect("charge"));
-    assert_eq!(billing::balance(&db, &record.id).expect("balance"), 7_000_000);
+    assert!(!billing::charge(&db, &record.id, 8_000_000, "text_upper", "req-2").await.expect("charge"));
+    assert_eq!(billing::balance(&db, &record.id).await.expect("balance"), 7_000_000);
 
     // Refund restores the reservation.
-    billing::refund(&db, &record.id, 3_000_000, "text_upper", "req-1").expect("refund");
-    assert_eq!(billing::balance(&db, &record.id).expect("balance"), 10_000_000);
+    billing::refund(&db, &record.id, 3_000_000, "text_upper", "req-1").await.expect("refund");
+    assert_eq!(billing::balance(&db, &record.id).await.expect("balance"), 10_000_000);
 
     // Ledger rows: topup(+10), charge(-3), refund(+3); the failed charge left no row.
-    let rows: Vec<(String, i64)> = db
-        .with(|conn| {
-            let mut stmt =
-                conn.prepare("SELECT kind, amount_micro FROM ledger WHERE key_id = ?1 ORDER BY id")?;
-            let rows = stmt
-                .query_map([&record.id], |r| Ok((r.get(0)?, r.get(1)?)))?
-                .collect::<Result<Vec<_>, _>>()?;
-            Ok(rows)
-        })
-        .expect("ledger rows");
+    let rows: Vec<(String, i64)> =
+        sqlx::query("SELECT kind, amount_micro FROM ledger WHERE key_id = $1 ORDER BY id")
+            .bind(&record.id)
+            .fetch_all(db.pool())
+            .await
+            .expect("ledger rows")
+            .iter()
+            .map(|r| (r.get(0), r.get(1)))
+            .collect();
     assert_eq!(
         rows,
         vec![
@@ -295,7 +296,9 @@ fn charge_and_refund_ledger() {
     );
     // Ledger sums to the balance.
     let sum: i64 = rows.iter().map(|(_, a)| a).sum();
-    assert_eq!(sum, billing::balance(&db, &record.id).expect("balance"));
+    assert_eq!(sum, billing::balance(&db, &record.id).await.expect("balance"));
+
+    common::drop_db(pg).await;
 }
 
 // ---- x402 dev verify --------------------------------------------------------------------
@@ -308,9 +311,10 @@ async fn x402_dev_verify() {
     use jackfield::config::Config;
     use jackfield::state::AppState;
 
-    let config = Config::for_tests(scratch_path("x402.db"));
+    let (db, pg) = common::ephemeral_db().await;
+    let config = Config::for_tests(pg.url.clone());
     let dev_token = config.dev_pay_token.clone();
-    let state = AppState::build(config, Catalog::default()).expect("state");
+    let state = AppState::build_with_db(config, Catalog::default(), db).expect("state");
 
     let reqs = x402::build_requirements(&state, 5, "http://localhost/v1/tools/t/invoke", "Invoke t (5 credits)");
     assert_eq!(reqs["maxAmountRequired"], json!("500"));
@@ -358,6 +362,8 @@ async fn x402_dev_verify() {
     assert!(x402::decode_payment("not base64!!!").is_err());
     let hdr = B64.encode(json!({ "x402Version": 2 }).to_string());
     assert!(x402::decode_payment(&hdr).is_err());
+
+    common::drop_db(pg).await;
 }
 
 // ---- manifest parse / validation ------------------------------------------------------------
@@ -516,11 +522,9 @@ async fn builtin_handlers_smoke() {
     use jackfield::exec::builtin;
     use jackfield::state::AppState;
 
-    let state = AppState::build(
-        Config::for_tests(scratch_path("handlers.db")),
-        Catalog::default(),
-    )
-    .expect("state");
+    let (db, pg) = common::ephemeral_db().await;
+    let state = AppState::build_with_db(Config::for_tests(pg.url.clone()), Catalog::default(), db)
+        .expect("state");
 
     // Every registered handler passes validation with a representative config.
     for h in builtin::KNOWN_HANDLERS {
@@ -585,4 +589,6 @@ async fn builtin_handlers_smoke() {
     .expect("invoke");
     assert_eq!(out["valid_base58"], json!(true));
     assert_eq!(out["length_ok"], json!(true));
+
+    common::drop_db(pg).await;
 }

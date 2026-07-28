@@ -1,14 +1,16 @@
 //! GET /v1/usage, /v1/usage/timeseries, /v1/admin/stats.
 
 use crate::billing;
+use crate::db::fmt_ts;
 use crate::error::ApiError;
 use crate::state::AppState;
 use axum::extract::{Query, State};
 use axum::http::HeaderMap;
 use axum::Json;
-use chrono::{DurationRound, TimeDelta, Utc};
+use chrono::{DateTime, DurationRound, TimeDelta, Utc};
 use serde::Deserialize;
 use serde_json::{json, Value};
+use sqlx::Row;
 
 fn bearer(headers: &HeaderMap) -> Option<String> {
     headers
@@ -18,13 +20,14 @@ fn bearer(headers: &HeaderMap) -> Option<String> {
         .map(|v| v.trim().to_string())
 }
 
-fn require_key(
+async fn require_key(
     state: &AppState,
     headers: &HeaderMap,
 ) -> Result<billing::ApiKeyRecord, ApiError> {
     let token = bearer(headers)
         .ok_or_else(|| ApiError::Unauthorized("missing Authorization: Bearer <key>".into()))?;
     billing::lookup_key(&state.db, &token)
+        .await
         .map_err(ApiError::Internal)?
         .ok_or_else(|| ApiError::Unauthorized("unknown or malformed API key".into()))
 }
@@ -40,65 +43,62 @@ pub async fn usage(
     headers: HeaderMap,
     Query(params): Query<UsageQuery>,
 ) -> Result<Json<Value>, ApiError> {
-    let key = require_key(&state, &headers)?;
+    let key = require_key(&state, &headers).await?;
     let limit = params.limit.unwrap_or(50).min(500);
-    let since = match &params.since {
-        Some(s) => Some(
-            chrono::DateTime::parse_from_rfc3339(s)
-                .map_err(|_| ApiError::BadRequest("'since' must be RFC3339".into()))?
-                .with_timezone(&Utc)
-                .to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
-        ),
-        None => None,
+    let since: DateTime<Utc> = match &params.since {
+        Some(s) => chrono::DateTime::parse_from_rfc3339(s)
+            .map_err(|_| ApiError::BadRequest("'since' must be RFC3339".into()))?
+            .with_timezone(&Utc),
+        None => DateTime::<Utc>::UNIX_EPOCH,
     };
-    let since_clause = since.clone().unwrap_or_else(|| "0000".to_string());
 
-    let (summary, invocations) = state
-        .db
-        .with(|conn| {
-            let summary = conn.query_row(
-                "SELECT COUNT(*),
-                        COALESCE(SUM(CASE WHEN status = 'ok' THEN 1 ELSE 0 END), 0),
-                        COALESCE(SUM(CASE WHEN status != 'ok' THEN 1 ELSE 0 END), 0),
-                        COALESCE(SUM(credits_micro), 0),
-                        COALESCE(AVG(latency_ms), 0.0)
-                 FROM invocations WHERE key_id = ?1 AND ts >= ?2",
-                rusqlite::params![key.id, since_clause],
-                |r| {
-                    Ok(json!({
-                        "count": r.get::<_, i64>(0)?,
-                        "ok_count": r.get::<_, i64>(1)?,
-                        "error_count": r.get::<_, i64>(2)?,
-                        "credits_spent_micro": r.get::<_, i64>(3)?,
-                        "avg_latency_ms": r.get::<_, f64>(4)?,
-                    }))
-                },
-            )?;
-            let mut stmt = conn.prepare(
-                "SELECT id, ts, tool, status, credits_micro, latency_ms, error_code, source
-                 FROM invocations WHERE key_id = ?1 AND ts >= ?2
-                 ORDER BY ts DESC LIMIT ?3",
-            )?;
-            let rows = stmt
-                .query_map(
-                    rusqlite::params![key.id, since_clause, limit as i64],
-                    |r| {
-                        Ok(json!({
-                            "id": r.get::<_, String>(0)?,
-                            "ts": r.get::<_, String>(1)?,
-                            "tool": r.get::<_, String>(2)?,
-                            "status": r.get::<_, String>(3)?,
-                            "credits_micro": r.get::<_, i64>(4)?,
-                            "latency_ms": r.get::<_, i64>(5)?,
-                            "error_code": r.get::<_, Option<String>>(6)?,
-                            "source": r.get::<_, String>(7)?,
-                        }))
-                    },
-                )?
-                .collect::<Result<Vec<Value>, _>>()?;
-            Ok((summary, rows))
+    let summary_row = sqlx::query(
+        "SELECT COUNT(*),
+                COALESCE(SUM(CASE WHEN status = 'ok' THEN 1 ELSE 0 END), 0)::BIGINT,
+                COALESCE(SUM(CASE WHEN status != 'ok' THEN 1 ELSE 0 END), 0)::BIGINT,
+                COALESCE(SUM(credits_micro), 0)::BIGINT,
+                COALESCE(AVG(latency_ms), 0.0)::DOUBLE PRECISION
+         FROM invocations WHERE key_id = $1 AND ts >= $2",
+    )
+    .bind(&key.id)
+    .bind(since)
+    .fetch_one(state.db.pool())
+    .await
+    .map_err(|e| ApiError::Internal(e.into()))?;
+    let summary = json!({
+        "count": summary_row.get::<i64, _>(0),
+        "ok_count": summary_row.get::<i64, _>(1),
+        "error_count": summary_row.get::<i64, _>(2),
+        "credits_spent_micro": summary_row.get::<i64, _>(3),
+        "avg_latency_ms": summary_row.get::<f64, _>(4),
+    });
+
+    let rows = sqlx::query(
+        "SELECT id, ts, tool, status, credits_micro, latency_ms, error_code, source
+         FROM invocations WHERE key_id = $1 AND ts >= $2
+         ORDER BY ts DESC LIMIT $3",
+    )
+    .bind(&key.id)
+    .bind(since)
+    .bind(limit as i64)
+    .fetch_all(state.db.pool())
+    .await
+    .map_err(|e| ApiError::Internal(e.into()))?;
+    let invocations: Vec<Value> = rows
+        .iter()
+        .map(|r| {
+            json!({
+                "id": r.get::<String, _>(0),
+                "ts": fmt_ts(r.get::<DateTime<Utc>, _>(1)),
+                "tool": r.get::<String, _>(2),
+                "status": r.get::<String, _>(3),
+                "credits_micro": r.get::<i64, _>(4),
+                "latency_ms": r.get::<i64, _>(5),
+                "error_code": r.get::<Option<String>, _>(6),
+                "source": r.get::<String, _>(7),
+            })
         })
-        .map_err(ApiError::Internal)?;
+        .collect();
 
     Ok(Json(json!({
         "ok": true,
@@ -117,43 +117,44 @@ pub async fn timeseries(
     headers: HeaderMap,
     Query(params): Query<TimeseriesQuery>,
 ) -> Result<Json<Value>, ApiError> {
-    let key = require_key(&state, &headers)?;
+    let key = require_key(&state, &headers).await?;
     let hours = params.hours.unwrap_or(24).clamp(1, 24 * 30);
     let now_hour = Utc::now()
         .duration_trunc(TimeDelta::hours(1))
         .map_err(|e| ApiError::Internal(anyhow::anyhow!(e)))?;
     let start = now_hour - TimeDelta::hours(hours - 1);
-    let start_str = start.to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
 
-    let rows: Vec<(String, i64, i64, i64, f64)> = state
-        .db
-        .with(|conn| {
-            let mut stmt = conn.prepare(
-                "SELECT strftime('%Y-%m-%dT%H:00:00Z', ts) AS bucket,
-                        COUNT(*),
-                        COALESCE(SUM(CASE WHEN status != 'ok' THEN 1 ELSE 0 END), 0),
-                        COALESCE(SUM(credits_micro), 0),
-                        COALESCE(AVG(latency_ms), 0.0)
-                 FROM invocations WHERE key_id = ?1 AND ts >= ?2
-                 GROUP BY bucket ORDER BY bucket",
-            )?;
-            let rows = stmt
-                .query_map(rusqlite::params![key.id, start_str], |r| {
-                    Ok((
-                        r.get::<_, String>(0)?,
-                        r.get::<_, i64>(1)?,
-                        r.get::<_, i64>(2)?,
-                        r.get::<_, i64>(3)?,
-                        r.get::<_, f64>(4)?,
-                    ))
-                })?
-                .collect::<Result<Vec<_>, _>>()?;
-            Ok(rows)
+    let rows = sqlx::query(
+        "SELECT date_trunc('hour', ts) AS bucket,
+                COUNT(*),
+                COALESCE(SUM(CASE WHEN status != 'ok' THEN 1 ELSE 0 END), 0)::BIGINT,
+                COALESCE(SUM(credits_micro), 0)::BIGINT,
+                COALESCE(AVG(latency_ms), 0.0)::DOUBLE PRECISION
+         FROM invocations WHERE key_id = $1 AND ts >= $2
+         GROUP BY bucket ORDER BY bucket",
+    )
+    .bind(&key.id)
+    .bind(start)
+    .fetch_all(state.db.pool())
+    .await
+    .map_err(|e| ApiError::Internal(e.into()))?;
+
+    let by_bucket: std::collections::HashMap<String, (i64, i64, i64, f64)> = rows
+        .iter()
+        .map(|r| {
+            (
+                r.get::<DateTime<Utc>, _>(0)
+                    .format("%Y-%m-%dT%H:00:00Z")
+                    .to_string(),
+                (
+                    r.get::<i64, _>(1),
+                    r.get::<i64, _>(2),
+                    r.get::<i64, _>(3),
+                    r.get::<f64, _>(4),
+                ),
+            )
         })
-        .map_err(ApiError::Internal)?;
-
-    let by_bucket: std::collections::HashMap<String, &(String, i64, i64, i64, f64)> =
-        rows.iter().map(|r| (r.0.clone(), r)).collect();
+        .collect();
 
     // Zero-filled hour buckets, oldest first.
     let mut points = Vec::with_capacity(hours as usize);
@@ -161,7 +162,7 @@ pub async fn timeseries(
         let t = start + TimeDelta::hours(i);
         let label = t.format("%Y-%m-%dT%H:00:00Z").to_string();
         match by_bucket.get(&label) {
-            Some((_, count, errors, credits, avg)) => points.push(json!({
+            Some((count, errors, credits, avg)) => points.push(json!({
                 "t": label,
                 "count": count,
                 "errors": errors,
@@ -194,43 +195,51 @@ pub async fn admin_stats(
     if token != state.config.admin_token {
         return Err(ApiError::Unauthorized("admin token required".into()));
     }
-    let day_ago = (Utc::now() - TimeDelta::hours(24))
-        .to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
-    let stats = state
-        .db
-        .with(|conn| {
-            let keys: i64 = conn.query_row("SELECT COUNT(*) FROM keys", [], |r| r.get(0))?;
-            let (invocations_24h, credits_24h): (i64, i64) = conn.query_row(
-                "SELECT COUNT(*), COALESCE(SUM(credits_micro), 0) FROM invocations WHERE ts >= ?1",
-                [&day_ago],
-                |r| Ok((r.get(0)?, r.get(1)?)),
-            )?;
-            let mut stmt = conn.prepare(
-                "SELECT tool, COUNT(*) AS c FROM invocations WHERE ts >= ?1
-                 GROUP BY tool ORDER BY c DESC LIMIT 5",
-            )?;
-            let top_tools: Vec<Value> = stmt
-                .query_map([&day_ago], |r| {
-                    Ok(json!({
-                        "tool": r.get::<_, String>(0)?,
-                        "count": r.get::<_, i64>(1)?,
-                    }))
-                })?
-                .collect::<Result<Vec<_>, _>>()?;
-            let payments_24h: i64 = conn.query_row(
-                "SELECT COUNT(*) FROM payments WHERE ts >= ?1",
-                [&day_ago],
-                |r| r.get(0),
-            )?;
-            Ok(json!({
-                "ok": true,
-                "keys": keys,
-                "invocations_24h": invocations_24h,
-                "credits_charged_24h_micro": credits_24h,
-                "top_tools": top_tools,
-                "payments_24h": payments_24h,
-            }))
+    let day_ago = Utc::now() - TimeDelta::hours(24);
+
+    let keys: i64 = sqlx::query("SELECT COUNT(*) FROM keys")
+        .fetch_one(state.db.pool())
+        .await
+        .map_err(|e| ApiError::Internal(e.into()))?
+        .get(0);
+    let row = sqlx::query(
+        "SELECT COUNT(*), COALESCE(SUM(credits_micro), 0)::BIGINT FROM invocations WHERE ts >= $1",
+    )
+    .bind(day_ago)
+    .fetch_one(state.db.pool())
+    .await
+    .map_err(|e| ApiError::Internal(e.into()))?;
+    let (invocations_24h, credits_24h): (i64, i64) = (row.get(0), row.get(1));
+    let top_rows = sqlx::query(
+        "SELECT tool, COUNT(*) AS c FROM invocations WHERE ts >= $1
+         GROUP BY tool ORDER BY c DESC LIMIT 5",
+    )
+    .bind(day_ago)
+    .fetch_all(state.db.pool())
+    .await
+    .map_err(|e| ApiError::Internal(e.into()))?;
+    let top_tools: Vec<Value> = top_rows
+        .iter()
+        .map(|r| {
+            json!({
+                "tool": r.get::<String, _>(0),
+                "count": r.get::<i64, _>(1),
+            })
         })
-        .map_err(ApiError::Internal)?;
-    Ok(Json(stats))
+        .collect();
+    let payments_24h: i64 = sqlx::query("SELECT COUNT(*) FROM payments WHERE ts >= $1")
+        .bind(day_ago)
+        .fetch_one(state.db.pool())
+        .await
+        .map_err(|e| ApiError::Internal(e.into()))?
+        .get(0);
+
+    Ok(Json(json!({
+        "ok": true,
+        "keys": keys,
+        "invocations_24h": invocations_24h,
+        "credits_charged_24h_micro": credits_24h,
+        "top_tools": top_tools,
+        "payments_24h": payments_24h,
+    })))
 }
