@@ -9,7 +9,7 @@
 
 A jackfield is a patchbay: a machined rack panel that is literally a field of jacks,
 where one cable patches any source to any destination. This one is for AI agents.
-One HTTPS jack in front — REST or MCP — and 120+ tools routed behind the panel:
+One HTTPS jack in front — REST or MCP — and 170+ tools routed behind the panel:
 web fetch, Solana RPC, market data, text, crypto, time, JSON, and more. Every
 invocation logged, metered, and sandboxed.
 
@@ -69,7 +69,7 @@ and [examples/](examples/) for runnable REST walkthroughs in bash, Python, and N
 
 ## Architecture
 
-One process, one binary, one file of state.
+One process, one binary, one Postgres of state.
 
 ```
                     ┌──────────────────────────────────────────────┐
@@ -103,15 +103,15 @@ resolve tool → authn (Bearer key | X-PAYMENT | anonymous)
 Tools are declarative JSON manifests in `catalog/*.json`: name, description,
 price, timeout, a strict JSON Schema for arguments, and an executor. The server
 validates every manifest at boot; `--validate` checks the whole catalog and
-exits 1 listing every problem. 120+ tools ship across these categories:
+exits 1 listing every problem. 170+ tools ship across these categories:
 
 | category | tools | examples |
 |---|---|---|
 | solana | 27+ | `solana_get_balance`, `solana_get_transaction`, `solana_get_epoch_info` |
 | encoding | 14 | base64, hex, url, html, base58, `jwt_decode` |
 | text | 12+ | `text_uppercase`, regex ops, diff, templates |
-| json_data | 11 | query, merge-patch, diff, schema validate, csv↔json, yaml↔json |
-| crypto | 10 | sha/hmac digests, ed25519 keygen/sign/verify |
+| json_data | 12 | query, merge-patch, diff, schema validate, csv↔json, yaml↔json |
+| crypto | 11 | sha/hmac digests, ed25519 keygen/sign/verify |
 | dev_data | 10 | GitHub repos/users, npm, PyPI, crates.io, Hacker News |
 | math | 9 | safe expression eval, stats, base conversion |
 | time | 9 | timezone convert, parse/format, `cron_explain` |
@@ -126,7 +126,7 @@ exits 1 listing every problem. 120+ tools ship across these categories:
 | geo | 4 | haversine distance, Nominatim geocode/reverse |
 | fun | 4 | xkcd, IP lookup, Open Food Facts |
 | finance | 3 | Frankfurter FX rates, convert, historical |
-| identifiers | 3 | UUID v4/v7, nanoid, human slugs |
+| identifiers | 4 | UUID v4/v7, nanoid, human slugs |
 
 Discovery is self-describing: `GET /v1/tools?q=weather`, `GET /v1/categories`,
 `GET /v1/tools/{name}` for the full schema and examples, and `GET /openapi.json`
@@ -215,8 +215,8 @@ Concrete arithmetic:
 | audit row size | a few hundred bytes; ~3.7M rows/year at 10k calls/day ≈ ~1 GB |
 
 At 10,000 builtin invocations a day you gross ~$30/month against ~$4 of
-infrastructure. The margin is the point. Horizontal path when you outgrow one
-box: move the ledger to Postgres — same SQL.
+infrastructure. The margin is the point. The gateway is already stateless —
+run N replicas against one Postgres to scale horizontally.
 
 ## Configuration
 

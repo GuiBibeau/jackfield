@@ -76,11 +76,17 @@ Request `{ "credits": 1000 }`
 
 ## §x402 — HTTP 402 flow
 
-402 response body (both invoke and topup), per x402 v1:
+402 response body (both invoke and topup). The 402 body is the x402 challenge
+extended with the standard jackfield error envelope:
 ```json
 {
   "x402Version": 1,
-  "error": "Payment required: 0.0005 USDC",
+  "ok": false,
+  "error": {
+    "code": "payment_required",
+    "message": "Payment required: 0.0005 USDC",
+    "details": null
+  },
   "accepts": [{
     "scheme": "exact",
     "network": "solana",
@@ -95,6 +101,8 @@ Request `{ "credits": 1000 }`
   }]
 }
 ```
+The `error` field is the envelope object from §Envelope (not a bare string), so
+`error.code` distinguishes `payment_required` from `insufficient_credits`.
 (`maxAmountRequired` is a string in USDC atomic units, 6 decimals.)
 
 Client retries with header `X-PAYMENT: base64(json { "x402Version": 1, "scheme": "exact", "network": "solana", "payload": { ... } })`.
@@ -102,7 +110,7 @@ Server: decode → verify (facilitator `POST {facilitator}/verify` with `{ "paym
 → run tool → settle (`POST {facilitator}/settle` → `{ "success": true, "transaction": "<sig>" }`)
 → 200 with `X-PAYMENT-RESPONSE: base64(json settle result)`.
 Dev facilitator (dev mode, no JF_FACILITATOR_URL): payload valid iff `payload.devToken == <dev pay token printed at boot>`.
-Invalid payment → 402 with `error.code = "payment_required"` envelope? **No** — invalid payment returns the x402 402 body again with `"error": "invalid payment: <reason>"`. (Agents loop on 402 bodies.)
+Invalid payment → 402 with the same challenge body. `error.code` stays `"payment_required"`, `error.message` becomes `"invalid payment: <reason>"`. (Agents loop on 402 bodies.)
 
 ## MCP endpoint — POST /mcp (streamable HTTP, stateless)
 

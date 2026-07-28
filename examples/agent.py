@@ -39,14 +39,14 @@ def request(method, path, body=None, headers=None):
         req.add_header("Content-Type", "application/json")
     try:
         with urllib.request.urlopen(req, data) as resp:
-            return resp.status, dict(resp.headers), json.loads(resp.read())
+            return resp.status, resp.headers, json.loads(resp.read())
     except urllib.error.HTTPError as e:
         raw = e.read()
         try:
             parsed = json.loads(raw)
         except ValueError:
             parsed = {"raw": raw.decode(errors="replace")}
-        return e.code, dict(e.headers), parsed
+        return e.code, e.headers, parsed
     except urllib.error.URLError as e:
         sys.exit(f"cannot reach {BASE} ({e.reason}) — is the server running? try: cargo run")
 
@@ -111,7 +111,8 @@ def main():
     print(f"   status: {status}")
     if status == 402:
         offer = challenge["accepts"][0]
-        print(f"   challenge: {challenge.get('error')}")
+        err = challenge.get("error", {})
+        print(f"   challenge: {err.get('message', err) if isinstance(err, dict) else err}")
         print(f"   pay {offer['maxAmountRequired']} atomic units of USDC "
               f"on {offer['network']} to {offer['payTo']}")
 

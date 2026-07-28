@@ -61,12 +61,17 @@
     </div>
 
     <h2 id="challenge">The 402 challenge body</h2>
-    <p>Returned by both <code>POST /v1/tools/{name}/invoke</code> and <code>POST /v1/credits/topup</code>, per x402 v1:</p>
+    <p>Returned by both <code>POST /v1/tools/{name}/invoke</code> and <code>POST /v1/credits/topup</code>. The body is the x402 challenge extended with the standard jackfield error envelope:</p>
     <figure class="codeblock">
       <figcaption class="codeblock-head"><span>402 body</span></figcaption>
       <pre><code>{
   "x402Version": 1,
-  "error": "Payment required: 0.0005 USDC",
+  "ok": false,
+  "error": {
+    "code": "payment_required",
+    "message": "Payment required: 0.0005 USDC",
+    "details": null
+  },
   "accepts": [{
     "scheme": "exact",
     "network": "solana",
@@ -101,7 +106,7 @@
 X-PAYMENT: base64(payload JSON)</code></pre>
     </figure>
     <p>Server side: decode → verify against the facilitator (<code>POST {facilitator}/verify</code> with <code>{"paymentPayload", "paymentRequirements"}</code> → <code>{"isValid": true}</code>) → run the tool → settle (<code>POST {facilitator}/settle</code> → <code>{"success": true, "transaction": "&lt;sig&gt;"}</code>) → respond 200 with <code>X-PAYMENT-RESPONSE: base64(settle result)</code>.</p>
-    <p>Invalid payment? You get the 402 body again with <code>"error": "invalid payment: &lt;reason&gt;"</code> — not an error envelope, because agents loop on 402 bodies.</p>
+    <p>Invalid payment? You get the same 402 body again — <code>error.code</code> stays <code>"payment_required"</code> and <code>error.message</code> becomes <code>"invalid payment: &lt;reason&gt;"</code>. Agents loop on 402 bodies in the same shape.</p>
 
     <h2 id="dev">The dev facilitator</h2>
     <p>When dev mode is on and no facilitator URL is configured, a built-in dev facilitator accepts payloads whose <code>payload.devToken</code> equals the dev pay token printed at boot. It exercises the full 402 → pay → 200 loop locally with no chain involved — honestly labeled: receipts say so.</p>

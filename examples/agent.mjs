@@ -64,7 +64,9 @@ const anon = await api("POST", "/v1/tools/text_uppercase/invoke", { body: { args
 console.log(`   status: ${anon.status}`);
 if (anon.status === 402) {
   const offer = anon.json.accepts[0];
-  console.log(`   ${anon.json.error} — pay ${offer.maxAmountRequired} USDC atomic units to ${offer.payTo}`);
+  const err = anon.json.error;
+  const errMsg = typeof err === "string" ? err : err.message;
+  console.log(`   ${errMsg} — pay ${offer.maxAmountRequired} USDC atomic units to ${offer.payTo}`);
   const devToken = process.env.DEV_PAY_TOKEN;
   if (devToken) {
     const xPayment = Buffer.from(JSON.stringify({
