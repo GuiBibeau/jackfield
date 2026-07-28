@@ -10,7 +10,7 @@ at (REST or MCP) to discover and invoke a catalogue of 100s of tools. Our server
 Design goals, in priority order:
 
 1. **Great agentic experience** — self-describing API, JSON-Schema'd tools, MCP endpoint, precise errors.
-2. **Observability** — every invocation recorded (SQLite), Prometheus `/metrics`, usage APIs for dashboards.
+2. **Observability** — every invocation recorded (Postgres), Prometheus `/metrics`, usage APIs for dashboards.
 3. **Isolation** — sandboxed execution tiers, SSRF guards, strict timeouts and size caps, per-key rate limits.
 4. **Cheap + fast** — single static Rust binary, embedded portal assets; state in PostgreSQL
    (managed free tier or a container on the same box). Gateway runs on a $5 VPS. Idle RSS target < 30 MB.
